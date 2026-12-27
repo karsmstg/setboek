@@ -1,0 +1,275 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { deleteWorkout, getData, saveExercise, saveWorkout, updateActive, useStore } from '../data/store'
+import { clock, dateShort, plural, setText, setsText } from '../domain/format'
+import { adjust, remaining } from '../domain/timer'
+import type { Draft, Entry, RestTimer, Rir, Workout } from '../domain/types'
+import {
+  canSave, completeSet, effectiveRange, finishWorkout, isDone, lastSession, makeEntry, MAX_KG, MAX_REPS, nextDraft, nextOpen,
+  patchEntry, removeSet, replaceEntry, sessionsFor, updateSet, workSets,
+} from '../domain/workout'
+import { DEFAULT_REST } from '../domain/catalog'
+import { canKeepAwake, go, signal, unlockSound, useNow, useWakeLock } from './device'
+import { ExercisePicker } from './ExercisePicker'
+import { Bar, Choice, Confirm, Icon, Sheet, Stepper, Toggle } from './kit'
+import { KG_LABEL, SetEditor } from './SetEditor'
+
+const RIRS = [[0, '0'], [1, '1'], [2, '2'], [3, '3+']] as const
+/** Een tweede tik zo kort na de eerste is een dubbele tik, geen nieuwe set. */
+const DOUBLE_TAP_MS = 700
+
+export function Train({ workout }: { workout: Workout }) {
+  useWakeLock()
+  const [sheet, setSheet] = useState<'lijst' | 'toevoegen' | 'afronden' | null>(null)
+  const entry = workout.entries.find((e) => e.id === workout.currentEntryId) ?? workout.entries[0]
+
+  const finish = () => {
+    const now = Date.now()
+    if (!workout.entries.some((e) => e.sets.length > 0)) {
+      void deleteWorkout(workout.id)
+      go('', true)
+      return
+    }
+    void saveWorkout(finishWorkout(workout, now))
+    go(`klaar/${workout.id}`, true)
+  }
+  const open = workout.entries.filter((e) => !isDone(e)).length
+  const nothing = !workout.entries.some((e) => e.sets.length > 0)
+  const addExercise = (exerciseId: string) => {
+    const d = getData()
+    const exercise = d.exercises.find((e) => e.id === exerciseId)
+    if (!exercise) return
+    const e = makeEntry(exercise, 2, effectiveRange(null, exercise, d.settings))
+    void updateActive((w) => ({ ...w, entries: [...w.entries, e], currentEntryId: e.id }))
+    setSheet(null)
+  }
+
+  return (
+    <main className="train">
+      <header className="train-head">
+        <button type="button" className="icon-button" aria-label="Terug naar het begin" onClick={() => go('')}><Icon name="terug" /></button>
+        <button type="button" className="overview" onClick={() => setSheet('lijst')}>
+          <span>{entry ? `Oefening ${workout.entries.indexOf(entry) + 1} van ${workout.entries.length}` : workout.name}</span>
+          <Bar plates={workout.entries.map((e) => ({ id: e.id, big: e.exercise.size === 'groot', state: e === entry ? 'nu' : isDone(e) ? 'klaar' : 'open' }))} />
+        </button>
+      </header>
+
+      {entry
+        ? <Current key={entry.id} workout={workout} entry={entry} onFinish={() => (open > 0 ? setSheet('afronden') : finish())} />
+        : (
+          <section className="empty">
+            <h1>Kies je eerste oefening</h1>
+            <p>Deze training is nog leeg.</p>
+            <button type="button" className="primary" onClick={() => setSheet('toevoegen')}>Oefening kiezen</button>
+          </section>
+        )}
+
+      {sheet === 'lijst' && (
+        <Sheet title={workout.name} onClose={() => setSheet(null)}>
+          <ul className="rows">
+            {workout.entries.map((e) => (
+              <li key={e.id}>
+                <button type="button" className="row" aria-current={e === entry ? 'step' : undefined}
+                  onClick={() => { void updateActive((w) => ({ ...w, currentEntryId: e.id })); setSheet(null) }}>
+                  <span>
+                    <strong>{e.exercise.name}</strong>
+                    <small>{e.skipped ? 'Overgeslagen' : `${workSets(e).length} van ${plural(e.targetSets, 'set', 'sets')} klaar`}</small>
+                  </span>
+                  {isDone(e) && !e.skipped && <Icon name="klaar" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="secondary" onClick={() => setSheet('toevoegen')}>Oefening toevoegen</button>
+          <button type="button" className="secondary" onClick={() => setSheet('afronden')}>Training afronden</button>
+        </Sheet>
+      )}
+      {sheet === 'toevoegen' && <ExercisePicker title="Oefening toevoegen" onPick={addExercise} onClose={() => setSheet(null)} />}
+      {sheet === 'afronden' && (
+        <Confirm
+          title={nothing ? 'Training weggooien?' : 'Training afronden?'}
+          text={nothing ? 'Je hebt nog geen set vastgelegd.' : open > 0 ? `Nog ${plural(open, 'oefening is', 'oefeningen zijn')} niet klaar. Wat je hebt gedaan, blijft bewaard.` : 'Alle oefeningen zijn klaar.'}
+          action={nothing ? 'Weggooien' : 'Afronden'} danger={nothing} onYes={finish} onClose={() => setSheet(null)}
+        />
+      )}
+    </main>
+  )
+}
+
+function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry; onFinish: () => void }) {
+  const { data } = useStore()
+  const { exercise } = entry
+  const [sheet, setSheet] = useState<'opties' | 'vervangen' | 'timer' | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [extra, setExtra] = useState(false)
+  const [spoken, setSpoken] = useState('')
+  const lastTap = useRef(-Infinity)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); scrollTo(0, 0) }, [])
+
+  const sessions = useMemo(() => sessionsFor(data.workouts, exercise.exerciseId, exercise.kind), [data.workouts, exercise.exerciseId, exercise.kind])
+  const previous = lastSession(sessions)
+  const fresh = useMemo(() => nextDraft(entry, previous), [entry.sets, previous])
+  const draft = entry.draft ?? fresh
+  const done = workSets(entry).length
+  const finished = isDone(entry) && !extra
+  const next = nextOpen(workout, entry.id)
+  const own = data.exercises.find((e) => e.id === exercise.exerciseId)
+  const restSec = own?.restSec ?? DEFAULT_REST[exercise.size]
+
+  const change = (c: Partial<Draft>) => void updateActive((w) => patchEntry(w, entry.id, { draft: { ...draft, ...c } }))
+  const save = () => {
+    const now = performance.now()
+    if (now - lastTap.current < DOUBLE_TAP_MS) return
+    if (!canSave(draft, exercise.kind)) return
+    lastTap.current = now
+    unlockSound()
+    void updateActive((w) => completeSet(w, entry.id, draft, restSec, Date.now()))
+    setExtra(false)
+    setSpoken(`${draft.warmup ? 'Opwarmset' : `Set ${done + 1}`} bewaard: ${setText(draft, exercise.kind)}.`)
+  }
+  const nextExercise = () => {
+    if (performance.now() - lastTap.current < DOUBLE_TAP_MS) return
+    if (next) void updateActive((w) => ({ ...w, currentEntryId: next.id }))
+    else onFinish()
+  }
+  const edited = entry.sets.find((s) => s.id === editing)
+
+  return (
+    <>
+      <div className="train-body">
+        <div className="train-title">
+          <h1 ref={heading} tabIndex={-1}>{exercise.name}</h1>
+          <button type="button" className="icon-button" aria-label="Opties voor deze oefening" onClick={() => setSheet('opties')}><Icon name="meer" /></button>
+        </div>
+        <p className="previous">
+          {previous
+            ? <><span>Vorige keer, {dateShort(previous.date)}</span><strong>{setsText(previous.sets, exercise.kind)}</strong></>
+            : <span>Je doet deze oefening voor het eerst.</span>}
+          {previous?.note && <span>Notitie: {previous.note}</span>}
+        </p>
+
+        {entry.sets.length > 0 && (
+          <ul className="sets" aria-label="Sets van vandaag">
+            {entry.sets.map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => setEditing(s.id)} aria-label={`${s.warmup ? 'Opwarmset' : 'Set'} ${setText(s, exercise.kind)}, wijzigen`}>
+                  <Icon name="klaar" />{setText(s, exercise.kind)}{s.warmup && <small>warm</small>}{s.poorForm && <small>slordig</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {!finished && (
+          <section className="current" aria-label="Huidige set">
+            <div className="current-head">
+              <h2>{draft.warmup ? 'Opwarmset' : `Set ${done + 1}${done < entry.targetSets ? ` van ${entry.targetSets}` : ''}`}</h2>
+              <Toggle label="Opwarmset" on={draft.warmup} onChange={(warmup) => change({ warmup })} />
+            </div>
+            {exercise.kind !== 'lichaam' && (
+              <Stepper big label={KG_LABEL[exercise.kind]} unit="kg" decimals value={draft.kg} step={own?.step ?? exercise.step} max={MAX_KG} onChange={(kg) => change({ kg })} />
+            )}
+            <Stepper big label="Herhalingen" value={draft.reps} step={1} min={1} max={MAX_REPS} onChange={(reps) => change({ reps })} />
+            {!draft.warmup && (
+              <>
+                <Choice label="Hoeveel had je er nog gekund?" options={RIRS} value={draft.rir} clearable onChange={(rir) => change({ rir: rir as Rir })} />
+                <div className="pair">
+                  <Toggle label="Uitvoering minder goed" on={draft.poorForm} onChange={(poorForm) => change({ poorForm })} />
+                  <Toggle label="Pijn" on={entry.pain} onChange={(pain) => void updateActive((w) => patchEntry(w, entry.id, { pain }))} />
+                </div>
+              </>
+            )}
+          </section>
+        )}
+        {finished && (
+          <section className="current">
+            <h2>{entry.skipped ? 'Overgeslagen' : 'Deze oefening is klaar'}</h2>
+            <button type="button" className="secondary" onClick={() => { setExtra(true); if (entry.skipped) void updateActive((w) => patchEntry(w, entry.id, { skipped: false })) }}>
+              {entry.skipped ? 'Toch doen' : 'Nog een set'}
+            </button>
+          </section>
+        )}
+        <p className="sr" role="status">{spoken}</p>
+      </div>
+
+      <footer className="train-foot">
+        {workout.timer && <Timer timer={workout.timer} sound={data.settings.sound} onOpen={() => setSheet('timer')} />}
+        {finished
+          ? <button type="button" className="primary" onClick={nextExercise}>{next ? `Verder: ${next.exercise.name}` : 'Training afronden'}</button>
+          : (
+            <button type="button" className="primary" onClick={save} disabled={!canSave(draft, exercise.kind)}>
+              {canSave(draft, exercise.kind) ? (draft.warmup ? 'Opwarmset klaar' : `Set ${done + 1} klaar`) : 'Vul eerst je kilo’s in'}
+            </button>
+          )}
+      </footer>
+
+      {sheet === 'opties' && (
+        <Sheet title={exercise.name} onClose={() => setSheet(null)}>
+          <label className="field">Notitie
+            <textarea rows={3} maxLength={500} value={entry.note} placeholder="Bijvoorbeeld: stoel op stand 4"
+              onChange={(e) => { const note = e.target.value; void updateActive((w) => patchEntry(w, entry.id, { note })) }} />
+          </label>
+          <button type="button" className="secondary" onClick={() => setSheet('timer')}>Rusttijd aanpassen</button>
+          <button type="button" className="secondary" onClick={() => setSheet('vervangen')}>Oefening vervangen</button>
+          {!entry.skipped && (
+            <button type="button" className="secondary" onClick={() => {
+              setSheet(null)
+              void updateActive((w) => {
+                const skipped = patchEntry(w, entry.id, { skipped: true, draft: null })
+                return { ...skipped, currentEntryId: nextOpen(skipped, entry.id)?.id ?? entry.id }
+              })
+            }}>Oefening overslaan</button>
+          )}
+        </Sheet>
+      )}
+      {sheet === 'vervangen' && (
+        <ExercisePicker title="Vervangen door" muscle={exercise.muscle} exclude={exercise.exerciseId} onClose={() => setSheet(null)}
+          onPick={(id) => {
+            const other = data.exercises.find((e) => e.id === id)
+            if (other) void updateActive((w) => replaceEntry(w, entry.id, makeEntry(other, Math.max(1, entry.targetSets - done), effectiveRange(null, other, data.settings))))
+            setSheet(null)
+          }} />
+      )}
+      {sheet === 'timer' && (
+        <Sheet title="Rust" onClose={() => setSheet(null)}>
+          <Stepper label={`Rusttijd voor ${exercise.name}`} unit="sec" value={restSec} step={15} max={900}
+            onChange={(sec) => { if (own) void saveExercise({ ...own, restSec: sec }) }} />
+          <p className="muted">Geldt vanaf de volgende set. Nu loopt: {workout.timer ? clock(remaining(workout.timer, Date.now())) : 'geen timer'}.</p>
+          <p>De timer blijft kloppen als je een andere app opent. Je hoort alleen een signaal als Setboek open op je scherm staat: op een vergrendelde telefoon kan een webapp je niet betrouwbaar waarschuwen.</p>
+          <p>{canKeepAwake ? 'Daarom vraagt Setboek je telefoon om het scherm tijdens de training aan te houden.' : 'Deze browser kan het scherm niet aanhouden. Zet de schermtime-out van je telefoon zelf langer.'}</p>
+        </Sheet>
+      )}
+      {edited && (
+        <SetEditor set={edited} exercise={exercise} onClose={() => setEditing(null)}
+          onSave={(c) => { void updateActive((w) => updateSet(w, entry.id, edited.id, c)); setEditing(null) }}
+          onDelete={() => { void updateActive((w) => removeSet(w, entry.id, edited.id)); setEditing(null) }} />
+      )}
+    </>
+  )
+}
+
+function Timer({ timer, sound, onOpen }: { timer: RestTimer; sound: boolean; onOpen: () => void }) {
+  const now = useNow(250)
+  const left = remaining(timer, now)
+  const signalled = useRef(left === 0 ? timer.endAt : 0)
+  useEffect(() => {
+    if (left > 0 || signalled.current === timer.endAt) return
+    signalled.current = timer.endAt
+    // Niet alsnog piepen als de rust allang voorbij is.
+    if (Date.now() - timer.endAt < 3000) signal(sound)
+  }, [left, timer.endAt, sound])
+  const shift = (sec: number) => void updateActive((w) => (w.timer ? { ...w, timer: adjust(w.timer, sec, Date.now()) } : w))
+  const over = Math.floor((now - timer.endAt) / 1000)
+  return (
+    <div className={left === 0 ? 'timer over' : 'timer'}>
+      <progress max={timer.seconds || 1} value={left} aria-hidden="true" />
+      {left > 0 && <button type="button" onClick={() => shift(-15)} aria-label="15 seconden minder rust">−15</button>}
+      <button type="button" className="timer-time" onClick={onOpen} aria-label={left > 0 ? `Rust, nog ${clock(left)}` : 'Rust voorbij'}>
+        {left > 0 ? <strong>{clock(left)}</strong> : <span>Rust voorbij{over < 3600 && over > 0 ? `, ${clock(over)} geleden` : ''}</span>}
+      </button>
+      {left > 0 && <button type="button" onClick={() => shift(15)} aria-label="15 seconden meer rust">+15</button>}
+      <button type="button" onClick={() => void updateActive((w) => ({ ...w, timer: null }))}>Stop</button>
+      <span className="sr" role="status">{left === 0 ? 'Rust voorbij' : ''}</span>
+    </div>
+  )
+}
