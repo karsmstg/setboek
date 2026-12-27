@@ -278,3 +278,7 @@ i.hulp, .legend i.stap-1 { background: var(--stap-1); }
 .tips li::marker { font-weight: 600; color: var(--zacht); }
 .tips p { display: flex; gap: 12px; padding: 12px; background: var(--vlak); border-radius: var(--hoek); }
 .tips p strong { display: block; }
+
+.focus-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.focus-grid button { background: var(--vlak); border-radius: var(--hoek); font-weight: 600; }
+.focus-grid button[aria-pressed='true'] { background: var(--accent); color: var(--op-accent); text-decoration: underline; text-underline-offset: 4px; }

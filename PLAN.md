@@ -56,6 +56,8 @@ Elke regel is een controle die kan mislukken.
   Past dat niet, dan de stap die het dichtst bij 10% ligt.
 - *Ver boven het bereik*: de eerste werkset zit 3 of meer herhalingen boven het bereik, met
   goede uitvoering en geen set eronder. Dan volgt direct een verhoging.
+- *Focus*: geldt voor één training en komt nooit in het schema. De app kiest 1 of 2 oefeningen
+  die nog niet in de training zitten, voor de spier met de minste sets (`src/domain/focus.ts`).
 - De regels voor de schema's staan als controle in `tests/document.test.ts`.
 - Nieuwe meegeleverde schema's komen ook op bestaande telefoons (`upgradeCatalog`), behalve
   bij dagen die zelf zijn gewijzigd.

@@ -2,12 +2,17 @@ import { useState } from 'react'
 import { activeWorkout, getData, saveSettings, saveWorkout, useStore } from '../data/store'
 import { backupDue } from '../domain/backup'
 import { ago, dateKey, plural, range } from '../domain/format'
+import { FOCUS, withFocus, type FocusPlan } from '../domain/focus'
 import type { Program, ProgramDay } from '../domain/types'
 import { combine, targetsOf } from '../domain/targets'
 import { effectiveRange, isDone, nextDay, startWorkout } from '../domain/workout'
 import { go } from './device'
 import { Body, names, Thumb } from './Body'
+import { FocusSheet } from './FocusSheet'
 import { HeroPage, Icon, Toggle } from './kit'
+
+/** Gekozen focus voor de volgende training. Blijft staan als je even een ander scherm bekijkt. */
+let planned: (FocusPlan & { dayId: string }) | null = null
 
 function start(program: Program | null, day: ProgramDay | null) {
   // Er is altijd hooguit één open training, ook na dubbel tikken.
@@ -21,6 +26,8 @@ export function Home() {
   const { settings, programs, workouts, exercises } = data
   const active = activeWorkout(data)
   const [choosing, setChoosing] = useState(false)
+  const [focusing, setFocusing] = useState(false)
+  const [focus, setFocus] = useState(planned)
   const program = programs.find((p) => p.id === settings.activeProgramId && !p.archived)
 
   const byId = new Map(exercises.map((e) => [e.id, e]))
@@ -67,14 +74,18 @@ export function Home() {
   const next = nextDay(program.days, program.id, workouts)
   const due = backupDue(data, Date.now())
   const last = workouts.findLast((w) => w.finishedAt !== null)
-  const today = next && targetsFor(next.items.map((i) => i.exerciseId))
+  // De keuze hoort bij deze ene training en komt nooit in het schema terecht.
+  const plan = next && focus?.dayId === next.id ? focus : null
+  const chosen = next && plan ? withFocus(next, plan.ids) : next
+  const today = chosen && targetsFor(chosen.items.map((i) => i.exerciseId))
   return (
-    <HeroPage title={next ? next.name : program.name} hero={next && today ? (
+    <HeroPage title={next ? next.name : program.name} hero={next && chosen && today ? (
       <>
         <p>{last ? `Je volgende training. Laatst getraind: ${ago(last.date, dateKey(Date.now()))}.` : 'Je eerste training van dit schema.'}</p>
         <Body targets={today} />
         <p className="hero-names">{names(today.main)}</p>
-        <button type="button" className="primary" onClick={() => start(program, next)}>Start {next.name}</button>
+        <button type="button" className="primary" onClick={() => { planned = null; start(program, chosen) }}>Start {next.name}</button>
+        <button type="button" className="secondary" onClick={() => setFocusing(true)}>{plan ? `Focus: ${FOCUS[plan.focus][0].toLowerCase()}` : 'Extra focus kiezen'}</button>
       </>
     ) : (
       <>
@@ -88,15 +99,15 @@ export function Home() {
           <button type="button" className="secondary" onClick={() => go('meer')}>Naar back-up</button>
         </section>
       )}
-      {next && (
+      {chosen && (
         <section>
           <h2>Deze oefeningen</h2>
           <ol className="rows">
-            {list(next).map(({ item, e }) => (
+            {list(chosen).map(({ item, e }) => (
               <li key={item.id}>
                 <button type="button" className="row" onClick={() => go(`oefening/${e.id}`)}>
                   <Thumb exercise={e} />
-                  <span><strong>{e.name}</strong><small>{plural(item.sets, 'set', 'sets')} van {range(effectiveRange(item.range, e, settings))}</small></span><Icon name="verder" />
+                  <span><strong>{e.name}</strong><small>{plural(item.sets, 'set', 'sets')} van {range(effectiveRange(item.range, e, settings))}{item.id.startsWith('focus-') && plan && `, extra voor ${FOCUS[plan.focus][0].toLowerCase()}`}</small></span><Icon name="verder" />
                 </button>
               </li>
             ))}
@@ -117,6 +128,10 @@ export function Home() {
         </ul>
         <button type="button" className="secondary" onClick={() => setChoosing(true)}>Ander schema kiezen</button>
       </section>
+      {focusing && next && (
+        <FocusSheet name={next.name} days={program.days} used={next.items.map((i) => i.exerciseId)} plan={plan} action="Focus toevoegen" onClose={() => setFocusing(false)}
+          onSave={(p) => { planned = p && { ...p, dayId: next.id }; setFocus(planned) }} />
+      )}
     </HeroPage>
   )
 }

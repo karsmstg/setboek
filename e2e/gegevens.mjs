@@ -130,10 +130,12 @@ await Promise.all([
       site.state.dir = 'dist'
       await page.goto('about:blank')
       await page.goto(site.url)
-      await button(page, 'Vernieuwen').tap()
+      await Promise.all([page.waitForEvent('load'), button(page, 'Vernieuwen').tap()])
       await button(page, 'Meer').waitFor()
       assert(same(before, await stored(page, 'workouts')), 'trainingen veranderd door update')
       await stored(page, 'bodyweights')
+      const exercises = await stored(page, 'exercises')
+      assert(exercises.length === 36 && exercises.some((e) => e.id === 'kabel-curl'), `${exercises.length} oefeningen na de update`)
       const day = (await stored(page, 'programs')).find((p) => p.id === 'boven-onder-4').days[3].items.map((i) => i.exerciseId)
       assert(day[0] === 'leg-extension' && day[1] === 'leg-press', `schema niet bijgewerkt: ${day}`)
       await button(page, 'Verder met Hele lichaam A').tap()

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { deleteWorkout, getData, saveExercise, saveWorkout, updateActive, useStore } from '../data/store'
 import { clock, dateKey, dateDay, load, num, plural, range, sameKg, setText, setsText } from '../domain/format'
+import { FocusSheet } from './FocusSheet'
 import { TipList } from './TipList'
+import { addFocus, FOCUS_SETS, type FocusPlan } from '../domain/focus'
 import { targetsOf } from '../domain/targets'
 import { adjust, remaining } from '../domain/timer'
 import type { Draft, Entry, Kind, RestTimer, Rir, Workout } from '../domain/types'
@@ -25,7 +27,7 @@ const DOUBLE_TAP_MS = 700
 export function Train({ workout }: { workout: Workout }) {
   useWakeLock()
   const { data } = useStore()
-  const [sheet, setSheet] = useState<'lijst' | 'toevoegen' | 'afronden' | null>(null)
+  const [sheet, setSheet] = useState<'lijst' | 'toevoegen' | 'focus' | 'afronden' | null>(null)
   const entry = workout.entries.find((e) => e.id === workout.currentEntryId) ?? workout.entries[0]
 
   const finish = () => {
@@ -48,6 +50,13 @@ export function Train({ workout }: { workout: Workout }) {
     void updateActive((w) => ({ ...w, entries: [...w.entries, e], currentEntryId: e.id }))
     setSheet(null)
   }
+  const addExtra = (plan: FocusPlan | null) => {
+    const d = getData()
+    const extra = (plan?.ids ?? []).flatMap((id) => d.exercises.find((e) => e.id === id) ?? []).map((e) => makeEntry(e, FOCUS_SETS, effectiveRange(null, e, d.settings)))
+    void updateActive((w) => addFocus(w, extra))
+  }
+  const used = workout.entries.map((e) => e.exercise.exerciseId)
+  const days = data.programs.find((p) => p.id === workout.programId)?.days ?? []
 
   return (
     <main className="train">
@@ -86,10 +95,12 @@ export function Train({ workout }: { workout: Workout }) {
               </li>
             ))}
           </ul>
+          <button type="button" className="secondary" onClick={() => setSheet('focus')}>Extra focus kiezen</button>
           <button type="button" className="secondary" onClick={() => setSheet('toevoegen')}>Oefening toevoegen</button>
           <button type="button" className="secondary" onClick={() => setSheet('afronden')}>Training afronden</button>
         </Sheet>
       )}
+      {sheet === 'focus' && <FocusSheet name={workout.name} days={days} used={used} action="Focus toevoegen" onSave={addExtra} onClose={() => setSheet(null)} />}
       {sheet === 'toevoegen' && <ExercisePicker title="Oefening toevoegen" onPick={addExercise} onClose={() => setSheet(null)} />}
       {sheet === 'afronden' && (
         <Confirm
