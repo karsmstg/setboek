@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { deleteWorkout, getData, saveExercise, saveWorkout, updateActive, useStore } from '../data/store'
-import { clock, dateKey, dateShort, load, num, plural, range, sameKg, setText, setsText } from '../domain/format'
+import { clock, dateKey, dateDay, load, num, plural, range, sameKg, setText, setsText } from '../domain/format'
 import { adjust, remaining } from '../domain/timer'
 import type { Draft, Entry, Kind, RestTimer, Rir, Workout } from '../domain/types'
 import {
@@ -153,6 +153,7 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
     if (next) void updateActive((w) => ({ ...w, currentEntryId: next.id }))
     else onFinish()
   }
+  const pain = <Toggle label="Pijn" on={entry.pain} onChange={(pain) => void updateActive((w) => patchEntry(w, entry.id, { pain }))} />
   const edited = entry.sets.find((s) => s.id === editing)
 
   return (
@@ -164,14 +165,14 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
         </div>
         <p className="previous">
           {previous
-            ? <><span>Vorige keer, {dateShort(previous.date)}</span><strong>{setsText(previous.sets, exercise.kind)}</strong></>
+            ? <span>Vorige keer ({dateDay(previous.date)}) <strong>{setsText(previous.sets, exercise.kind)}</strong></span>
             : <span>Je doet deze oefening voor het eerst.</span>}
           {previous?.note && <span>Notitie: {previous.note}</span>}
         </p>
 
         {entry.pain || !draft.warmup || finished
           ? (
-            <AdviceNote advice={advice} action={advice.kg !== null && !finished && done === 0 && !sameKg(advice.kg, draft.kg)
+            <AdviceNote advice={advice} short={done > 0} action={advice.kg !== null && !finished && done === 0 && !sameKg(advice.kg, draft.kg)
               ? { label: `Gebruik ${num(advice.kg)} kg`, run: () => change({ kg: advice.kg!, reps: entry.range.min }) } : undefined} />
           )
           : <WarmupNote kg={entry.planKg ?? 0} step={step} kind={exercise.kind} index={warmups} />}
@@ -181,7 +182,7 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
             {entry.sets.map((s) => (
               <li key={s.id}>
                 <button type="button" onClick={() => setEditing(s.id)} aria-label={`${s.warmup ? 'Opwarmset' : 'Set'} ${setText(s, exercise.kind)}, wijzigen`}>
-                  <Icon name="klaar" />{setText(s, exercise.kind)}{s.warmup && <small>warm</small>}{s.poorForm && <small>slordig</small>}
+                  <Icon name="klaar" />{setText(s, exercise.kind)}{s.warmup && <small>warm</small>}{s.poorForm && <small>minder goed</small>}
                 </button>
               </li>
             ))}
@@ -203,10 +204,11 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
                 <Choice label="Hoeveel had je er nog gekund?" options={RIRS} value={draft.rir} clearable onChange={(rir) => change({ rir: rir as Rir })} />
                 <div className="pair">
                   <Toggle label="Uitvoering minder goed" on={draft.poorForm} onChange={(poorForm) => change({ poorForm })} />
-                  <Toggle label="Pijn" on={entry.pain} onChange={(pain) => void updateActive((w) => patchEntry(w, entry.id, { pain }))} />
+                  {pain}
                 </div>
               </>
             )}
+            {draft.warmup && pain}
           </section>
         )}
         {finished && (
@@ -215,6 +217,7 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
             <button type="button" className="secondary" onClick={() => { setExtra(true); if (entry.skipped) void updateActive((w) => patchEntry(w, entry.id, { skipped: false })) }}>
               {entry.skipped ? 'Toch doen' : 'Nog een set'}
             </button>
+            {pain}
           </section>
         )}
         <p className="sr" role="status">{spoken}</p>

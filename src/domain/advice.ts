@@ -135,7 +135,7 @@ export function advise({ sessions, range, step, kind, today, painNow = false }: 
     return { type: 'vast', kg: null, title: `Blijf op ${now}, ${what}`, reason }
   }
 
-  return same(`Je zit nog niet in alle sets op ${range.max}.`, `Blijf op ${now}, één herhaling meer als het lukt`)
+  return same(`Eén herhaling meer als het lukt. Je zit nog niet in alle sets op ${range.max}.`)
 }
 
 export interface WarmupStep { kg: number; reps: Range; percent: string }

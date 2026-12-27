@@ -69,7 +69,7 @@ h1:focus { outline: none; }
 .notice.bad { color: var(--fout); font-weight: 600; }
 
 nav { position: fixed; inset: auto 0 0; display: flex; max-width: 560px; margin: 0 auto; background: var(--bg); border-top: 1px solid var(--lijn); padding: 4px 4px env(safe-area-inset-bottom); z-index: 2; }
-nav button { flex: 1; min-width: 0; min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 13px; padding: 0; color: var(--zacht); }
+nav button { flex: 1 1 auto; min-width: 48px; min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 13px; padding: 0; color: var(--zacht); }
 nav button[aria-current] { color: var(--accent); font-weight: 700; }
 nav button[aria-current] .icon { stroke-width: 3; }
 
@@ -88,7 +88,7 @@ nav button[aria-current] .icon { stroke-width: 3; }
 .overview { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 15px; color: var(--zacht); }
 .overview > span:first-child { flex: none; }
 .overview .bar { flex: 1; }
-.train-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.train-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 8px; }
 .train-title { display: flex; align-items: center; justify-content: space-between; }
 .train-title .icon-button { margin-right: -12px; }
 .previous { display: grid; font-size: 15px; color: var(--zacht); }
@@ -97,7 +97,7 @@ nav button[aria-current] .icon { stroke-width: 3; }
 .sets button { display: flex; align-items: center; gap: 4px; padding: 0 12px 0 8px; background: var(--vlak); border-radius: var(--hoek); font-weight: 600; }
 .sets .icon { width: 20px; height: 20px; }
 .sets small { margin-left: 4px; }
-.current { display: grid; gap: 12px; }
+.current { display: grid; gap: 8px; }
 .current-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
 .train-foot { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 8px; border-top: 1px solid var(--lijn); }
@@ -112,9 +112,9 @@ nav button[aria-current] .icon { stroke-width: 3; }
 .stepper input[aria-invalid='true'] { color: var(--fout); text-decoration: underline wavy 2px; }
 .unit { color: var(--zacht); min-width: 2em; }
 .stepper.big .stepper-row { grid-template-columns: 88px minmax(0, 1fr) 88px; }
-.stepper.big .stepper-row button { min-height: 72px; }
+.stepper.big .stepper-row button { min-height: 68px; }
 .stepper.big .icon { width: 32px; height: 32px; stroke-width: 2.75; }
-.stepper.big input { font-size: 60px; width: 2.6em; min-height: 72px; }
+.stepper.big input { font-size: 60px; width: 2.6em; min-height: 68px; }
 .hint-bad { color: var(--fout); font-size: 15px; }
 
 .choice { display: grid; gap: 4px; }
@@ -150,6 +150,8 @@ dialog[open] { animation: omhoog 200ms ease-out; }
 .field { display: grid; gap: 4px; font-size: 15px; color: var(--zacht); }
 .field input, .field textarea, .field select { width: 100%; min-height: 52px; padding: 12px; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--rand); border-radius: var(--hoek); }
 .field textarea { resize: vertical; }
+::placeholder { color: var(--zacht); opacity: 1; }
+.icon-meer { stroke-width: 4; }
 
 .empty { display: grid; gap: 12px; padding: 32px 0; }
 .train > .empty { padding: 32px 16px; }
@@ -188,11 +190,7 @@ thead th { font-size: 15px; color: var(--zacht); }
 .week tbody th { width: 38%; }
 .week-bar { display: grid; grid-template-columns: minmax(0, 1fr) 1.5em; align-items: center; gap: 8px; }
 .week-bar strong { font: 600 22px/1 'Cijfers', system-ui, sans-serif; text-align: right; }
-meter { width: 100%; height: 12px; appearance: none; background: none; border: 0; }
-meter::-webkit-meter-inner-element { display: block; }
-meter::-webkit-meter-bar { background: none; border: 0; height: 12px; border-radius: 0; }
-meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 0 4px 4px 0; }
-meter::-moz-meter-bar { background: var(--accent); border-radius: 0 4px 4px 0; }
+.week-bar i { height: 12px; background: var(--accent); border-radius: 0 4px 4px 0; }
 .week-nav { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; font-weight: 650; }
 
 .chart { margin: 0; }

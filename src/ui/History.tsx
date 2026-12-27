@@ -87,7 +87,7 @@ export function WorkoutDetail({ id }: { id: string }) {
             {e.sets.map((s) => (
               <li key={s.id}>
                 <button type="button" aria-label={`${s.warmup ? 'Opwarmset' : 'Set'} ${setText(s, e.exercise.kind)}, wijzigen`} onClick={() => setEditing({ entryId: e.id, setId: s.id })}>
-                  {setText(s, e.exercise.kind)}{s.warmup && <small>warm</small>}{s.rir !== null && <small>{s.rir === 3 ? '3+' : s.rir} over</small>}{s.poorForm && <small>slordig</small>}
+                  {setText(s, e.exercise.kind)}{s.warmup && <small>warm</small>}{s.rir !== null && <small>{s.rir === 3 ? '3+' : s.rir} over</small>}{s.poorForm && <small>minder goed</small>}
                 </button>
               </li>
             ))}

@@ -49,7 +49,7 @@ export function Progress() {
             {MUSCLES.map((m) => (
               <tr key={m}>
                 <th scope="row">{m}</th>
-                <td><span className="week-bar"><meter min={0} max={max} value={now[m]} aria-hidden="true" /><strong>{now[m]}</strong></span></td>
+                <td><span className="week-bar"><i style={{ width: `${(now[m] / max) * 100}%` }} /><strong>{now[m]}</strong></span></td>
                 <td>{before[m]}</td>
               </tr>
             ))}

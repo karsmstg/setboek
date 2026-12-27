@@ -95,6 +95,7 @@ const hash = () => location.hash.replace(/^#\/?/, '')
 export const useRoute = () =>
   useSyncExternalStore((l) => { addEventListener('hashchange', l); return () => removeEventListener('hashchange', l) }, hash).split('/')
 export const go = (path: string, replace = false) => {
-  if (replace) location.replace(`#/${path}`)
+  // Volledig adres: in een ingesloten voorbeeld zou '#/' naar de omliggende pagina wijzen.
+  if (replace) location.replace(`${location.href.split('#')[0]}#/${path}`)
   else location.hash = `/${path}`
 }

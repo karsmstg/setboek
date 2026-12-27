@@ -158,6 +158,7 @@ await Promise.all([
       await page.getByRole('dialog').waitFor()
       await page.keyboard.press('Escape')
       await page.getByRole('dialog').waitFor({ state: 'detached' })
+      assert(await button(page, 'Opties voor deze oefening').evaluate((b) => b === document.activeElement), 'focus is kwijt na sluiten')
     })
     await check('andere servers worden geblokkeerd', async () => {
       const page = await open()
