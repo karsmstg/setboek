@@ -10,10 +10,11 @@ export const MIGRATIONS: Migration[] = [
     for (const name of ['exercises', 'programs', 'workouts']) db.createObjectStore(name, { keyPath: 'id' })
     db.createObjectStore('meta', { keyPath: 'key' })
   },
+  (db) => { db.createObjectStore('bodyweights', { keyPath: 'id' }) },
 ]
 
-export type StoreName = 'exercises' | 'programs' | 'workouts' | 'meta'
-export const STORES: StoreName[] = ['exercises', 'programs', 'workouts', 'meta']
+export type StoreName = 'exercises' | 'programs' | 'workouts' | 'bodyweights' | 'meta'
+export const STORES: StoreName[] = ['exercises', 'programs', 'workouts', 'bodyweights', 'meta']
 
 const wrap = <T>(req: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {

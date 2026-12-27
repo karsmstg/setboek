@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { CATALOG, PROGRAMS } from '../domain/catalog'
-import { DEFAULT_SETTINGS, type AppData, type Exercise, type Program, type Settings, type Workout } from '../domain/types'
-import { openDb, readAll, write, type Op } from './db'
+import { DEFAULT_SETTINGS, type AppData, type BodyWeight, type Exercise, type Program, type Settings, type Workout } from '../domain/types'
+import { openDb, readAll, STORES, write, type Op } from './db'
 
 export interface State {
   status: 'laden' | 'klaar' | 'fout'
@@ -37,6 +37,7 @@ export const allOps = (d: AppData): Op[] => [
   ...d.exercises.map((put): Op => ({ store: 'exercises', put })),
   ...d.programs.map((put): Op => ({ store: 'programs', put })),
   ...d.workouts.map((put): Op => ({ store: 'workouts', put })),
+  ...d.bodyweights.map((put): Op => ({ store: 'bodyweights', put })),
   { store: 'meta', put: { key: 'settings', value: d.settings } },
 ]
 
@@ -49,7 +50,7 @@ async function load(database: IDBDatabase): Promise<AppData | null> {
     exercises: raw.exercises as Exercise[],
     programs: (raw.programs as Program[]).sort((a, b) => a.order - b.order),
     workouts: (raw.workouts as Workout[]).sort((a, b) => a.startedAt - b.startedAt),
-    bodyweights: [],
+    bodyweights: (raw.bodyweights as BodyWeight[]).sort((a, b) => a.date.localeCompare(b.date)),
     settings: { ...DEFAULT_SETTINGS, ...(settings.value as Partial<Settings>) },
   }
 }
@@ -133,6 +134,27 @@ export const saveWorkout = (w: Workout) =>
 
 export const deleteWorkout = (id: string) =>
   commit({ workouts: state.data.workouts.filter((w) => w.id !== id) }, [{ store: 'workouts', delete: id }])
+
+export const saveBodyWeight = (b: BodyWeight) =>
+  commit(
+    { bodyweights: upsert(state.data.bodyweights, b).toSorted((x, y) => x.date.localeCompare(y.date)) },
+    [{ store: 'bodyweights', put: b }],
+  )
+
+export const deleteBodyWeight = (id: string) =>
+  commit({ bodyweights: state.data.bodyweights.filter((b) => b.id !== id) }, [{ store: 'bodyweights', delete: id }])
+
+/** Vervangt alles in één keer. Lukt dat niet, dan blijft alles zoals het was. */
+export async function replaceAll(data: AppData) {
+  await flush()
+  if (db) {
+    await write(db, [...STORES.map((store): Op => ({ store, clear: true })), ...allOps(data)])
+    channel?.postMessage('gewijzigd')
+  }
+  pending = []
+  set({ data, saveError: null })
+}
+export const eraseAll = () => replaceAll(firstData())
 
 export function saveSettings(change: Partial<Settings>) {
   const settings = { ...state.data.settings, ...change }
