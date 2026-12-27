@@ -32,6 +32,20 @@ export const CATALOG: readonly Exercise[] = [
   ex('adductor', 'Adductor', 'Binnenkant bovenbeen', 'klein'),
   ex('kuitheffen', 'Kuitheffen', 'Kuiten', 'klein'),
   ex('crunch', 'Crunch met gewicht', 'Buik', 'klein'),
+  // Extra keuze voor een focus. Deze staan in geen enkel schema, tot je ze zelf kiest.
+  ex('kabel-fly', 'Kabel fly', 'Borst', 'klein'),
+  ex('eenarmige-row', 'Eenarmige row', 'Rug', 'groot'),
+  ex('kabel-pullover', 'Kabel pullover', 'Rug', 'klein'),
+  ex('reverse-pec-deck', 'Reverse pec deck', 'Schouders', 'klein'),
+  ex('kabel-lateral-raise', 'Lateral raise aan de kabel', 'Schouders', 'klein', 1),
+  ex('kabel-curl', 'Kabel curl', 'Biceps', 'klein'),
+  ex('split-squat', 'Bulgaarse split squat', 'Bovenbenen voor', 'groot'),
+  ex('abductor', 'Abductor', 'Billen', 'klein'),
+  ex('kickback', 'Kickback aan de kabel', 'Billen', 'klein'),
+  ex('kuit-leg-press', 'Kuitheffen op de leg press', 'Kuiten', 'klein'),
+  ex('kuit-een-been', 'Kuitheffen op één been', 'Kuiten', 'klein', 2.5, 'extra'),
+  ex('kabel-crunch', 'Crunch aan de kabel', 'Buik', 'klein'),
+  ex('knieheffen', 'Hangend knieheffen', 'Buik', 'klein', 2.5, 'lichaam'),
 ]
 
 const items = (dayId: string, list: string) =>
@@ -68,7 +82,7 @@ export const PROGRAMS: readonly Program[] = [
 ]
 
 /** Hoog dit op als meegeleverde schema's of oefeningen wijzigen, en breid `upgradeCatalog` uit. */
-export const CATALOG_VERSION = 2
+export const CATALOG_VERSION = 3
 
 /** Zoals deze dagen en gewichtsstappen in versie 1 waren. */
 const OLD_DAYS: Record<string, string> = {
@@ -85,6 +99,17 @@ const OLD_STEP_5 = ['hack-squat', 'leg-press', 'hip-thrust']
  */
 export function upgradeCatalog(data: AppData): AppData {
   if (data.settings.catalog >= CATALOG_VERSION) return data
+  const next = data.settings.catalog < 2 ? correctDays(data) : data
+  const have = new Set(next.exercises.map((e) => e.id))
+  return {
+    ...next,
+    exercises: [...next.exercises, ...structuredClone(CATALOG.filter((e) => !have.has(e.id)))],
+    settings: { ...next.settings, catalog: CATALOG_VERSION },
+  }
+}
+
+/** Van versie 1 naar 2: dagen en gewichtsstappen gelijk aan het fitnessdocument. */
+function correctDays(data: AppData): AppData {
   const days = new Map(PROGRAMS.flatMap((p) => p.days.map((d) => [d.id, d] as const)))
   const known = new Set(data.exercises.map((e) => e.id))
   const same = (a: ProgramItem[], b: ProgramItem[]) =>
@@ -101,6 +126,5 @@ export function upgradeCatalog(data: AppData): AppData {
         return { ...d, items: structuredClone(next.items) }
       }),
     })),
-    settings: { ...data.settings, catalog: CATALOG_VERSION },
   }
 }

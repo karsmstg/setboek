@@ -65,6 +65,16 @@ describe('schema’s bijwerken op een telefoon met de vorige versie', () => {
     d.exercises.find((e) => e.id === 'leg-press')!.step = 5
     return d
   }
+  it('vult ontbrekende oefeningen aan zonder iets anders te wijzigen', () => {
+    const d = appData()
+    d.settings.catalog = 2
+    d.exercises = d.exercises.slice(0, 23)
+    d.exercises.find((e) => e.id === 'leg-press')!.step = 5
+    const next = upgradeCatalog(d)
+    expect(next.exercises.slice(0, 23)).toEqual(d.exercises)
+    expect(next.exercises.map((e) => e.id)).toEqual(CATALOG.map((e) => e.id))
+    expect(next.programs).toBe(d.programs)
+  })
   it('zet een ongewijzigde dag en stap goed, en maar één keer', () => {
     const next = upgradeCatalog(old())
     expect(next).toStrictEqual(appData())

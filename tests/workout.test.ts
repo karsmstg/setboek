@@ -11,7 +11,11 @@ const data = appData()
 const begin = (d = data) => W.startWorkout(d, d.programs[2]!.days[0]!, d.programs[2]!.id, NOW)
 
 describe('schema’s', () => {
-  it('bevat alle gevraagde oefeningen', () => expect(CATALOG).toHaveLength(23))
+  it('bevat alle gevraagde oefeningen', () => expect(CATALOG.map((e) => e.id)).toEqual(expect.arrayContaining([
+    'pec-deck', 'chest-press', 'incline-press', 'lat-pulldown', 'smalle-row', 'brede-row', 'shoulder-press', 'lateral-raise',
+    'triceps-pushdown', 'overhead-triceps', 'dips', 'preacher-curl', 'incline-curl', 'hammer-curl', 'leg-extension', 'hack-squat',
+    'leg-press', 'seated-leg-curl', 'stiff-leg-deadlift', 'hip-thrust', 'adductor', 'kuitheffen', 'crunch',
+  ])))
   it.each(PROGRAMS.map((p) => [p.name, p] as const))('%s: elke spier ongeveer 2 keer per week', (_name, p) => {
     const count = Object.fromEntries(MUSCLES.map((m) => [m, 0]))
     for (const d of p.days) {

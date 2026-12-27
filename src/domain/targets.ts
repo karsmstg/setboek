@@ -55,11 +55,23 @@ const HELPS: Record<string, Region[]> = {
   'stiff-leg-deadlift': ['bil', 'onderrug'],
   'hip-thrust': ['hamstring'],
   crunch: ['schuin'],
+  'kabel-fly': ['schouder-voor'],
+  'eenarmige-row': ['biceps', 'trapezius', 'schouder-achter', 'onderarm'],
+  'kabel-pullover': ['triceps', 'bovenrug'],
+  'reverse-pec-deck': ['bovenrug', 'trapezius'],
+  'kabel-lateral-raise': ['trapezius'],
+  'kabel-curl': ['onderarm'],
+  'split-squat': ['bil', 'adductor'],
+  kickback: ['hamstring'],
+  'kabel-crunch': ['schuin'],
+  knieheffen: ['schuin', 'onderarm'],
 }
-/** Bij twee rugoefeningen ligt de nadruk duidelijk op één deel. */
+/** Bij deze oefeningen ligt de nadruk duidelijk op één deel. */
 const MAIN: Record<string, { muscle: Muscle; main: Region[] }> = {
   'lat-pulldown': { muscle: 'Rug', main: ['lat'] },
   'brede-row': { muscle: 'Rug', main: ['bovenrug'] },
+  'kabel-pullover': { muscle: 'Rug', main: ['lat'] },
+  'reverse-pec-deck': { muscle: 'Schouders', main: ['schouder-achter'] },
 }
 
 export function targetsOf(e: Pick<Exercise, 'id' | 'muscle' | 'helps'>): Targets {

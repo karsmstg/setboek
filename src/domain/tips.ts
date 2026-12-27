@@ -94,4 +94,56 @@ export const TIPS: Record<string, Tips> = {
     steps: ['Houd je heupen stil en je kin iets van je borst.', 'Rol je bovenlichaam op, alsof je je ribben naar je heupen brengt, en adem uit.', 'Rol rustig terug tot je rek voelt in je buik.'],
     mistake: 'Je trekt met je armen of buigt vanuit je heupen. Je buik maakt de beweging.',
   },
+  'kabel-fly': {
+    steps: ['Zet de kabels op schouderhoogte en ga een stap naar voren staan.', 'Houd je ellebogen licht gebogen en breng je handen in een boog naar elkaar.', 'Ga rustig terug tot je rek voelt op je borst.'],
+    mistake: 'Je buigt je armen steeds verder en gaat duwen. De hoek van je ellebogen blijft gelijk.',
+  },
+  'eenarmige-row': {
+    steps: ['Steun met je vrije hand op een bank en houd je rug recht.', 'Trek je elleboog langs je lichaam naar je heup.', 'Laat het gewicht rustig zakken tot je arm gestrekt is.'],
+    mistake: 'Je draait je bovenlichaam mee omhoog. Houd je schouders recht.',
+  },
+  'kabel-pullover': {
+    steps: ['Zet de kabel hoog, pak de stang op schouderbreedte en buig iets voorover.', 'Trek de stang met bijna gestrekte armen in een boog naar je bovenbenen.', 'Ga rustig terug tot je rek voelt naast je schouderbladen.'],
+    mistake: 'Je buigt je ellebogen en trekt met je triceps. Houd je armen in dezelfde stand.',
+  },
+  'reverse-pec-deck': {
+    steps: ['Ga met je borst tegen de leuning zitten, met de handgrepen op schouderhoogte.', 'Breng je armen met licht gebogen ellebogen opzij en naar achteren.', 'Ga in 2 tot 3 seconden terug.'],
+    mistake: 'Je trekt je schouders op naar je oren. Houd ze laag en neem minder gewicht.',
+  },
+  'kabel-lateral-raise': {
+    steps: ['Zet de kabel laag en ga er zijwaarts naast staan, met de greep in je verste hand.', 'Til je arm opzij tot schouderhoogte, met je elleboog licht gebogen.', 'Laat rustig zakken tot voor je lichaam.'],
+    mistake: 'Je leunt weg om te helpen. Sta stil en kies een lichter gewicht.',
+  },
+  'kabel-curl': {
+    steps: ['Zet de kabel laag en houd je ellebogen naast je lichaam.', 'Buig je armen zonder je bovenarmen te bewegen.', 'Laat in 2 tot 3 seconden zakken tot je armen gestrekt zijn.'],
+    mistake: 'Je leunt achterover om het gewicht omhoog te krijgen.',
+  },
+  'split-squat': {
+    steps: ['Leg je achterste voet op een bank en zet je voorste voet ver genoeg naar voren.', 'Zak recht naar beneden, met je knie in de richting van je tenen.', 'Duw omhoog vanuit je voorste voet. Doe daarna je andere been.'],
+    mistake: 'Je zet af met je achterste been. Dat been is alleen voor je evenwicht.',
+  },
+  abductor: {
+    steps: ['Ga met je rug tegen de leuning zitten, met de kussens aan de buitenkant van je knieën.', 'Duw je knieën rustig naar buiten en wacht daar een tel.', 'Ga in 2 tot 3 seconden terug.'],
+    mistake: 'Je laat het gewicht terugklappen. Houd ook de weg terug onder controle.',
+  },
+  kickback: {
+    steps: ['Maak de kabel vast aan je enkel en houd je vast aan het apparaat.', 'Duw je been naar achteren tot je bil aanspant, met je buik gespannen.', 'Kom rustig terug. Doe daarna je andere been.'],
+    mistake: 'Je trekt je onderrug hol om hoger te komen. De beweging is klein en komt uit je heup.',
+  },
+  'kuit-leg-press': {
+    steps: ['Zet de bal van je voeten onderaan op de plaat en houd je benen gestrekt, maar niet hard op slot.', 'Laat je tenen naar je toe komen tot je rek voelt en wacht een tel.', 'Duw je voeten zo ver mogelijk weg.'],
+    mistake: 'Je haalt de veiligheid eraf terwijl je voeten bijna van de plaat glijden. Laat de steunen erin.',
+  },
+  'kuit-een-been': {
+    steps: ['Ga met de bal van één voet op een rand staan en houd je ergens aan vast.', 'Laat je hiel zakken met gestrekt been tot je rek voelt.', 'Kom zo hoog mogelijk op je tenen. Doe daarna je andere been.'],
+    mistake: 'Je trekt jezelf omhoog met je handen. Houd je alleen vast voor je evenwicht.',
+  },
+  'kabel-crunch': {
+    steps: ['Kniel voor een hoge kabel en houd het touw naast je hoofd.', 'Rol je bovenlichaam op, alsof je je ribben naar je heupen brengt.', 'Rol rustig terug tot je rek voelt in je buik.'],
+    mistake: 'Je gaat op je hielen zitten. Je heupen blijven op dezelfde plek.',
+  },
+  knieheffen: {
+    steps: ['Hang stil aan een stang of steun op je onderarmen.', 'Trek je knieën omhoog en kantel je bekken aan het eind naar je toe.', 'Laat je benen rustig zakken.'],
+    mistake: 'Je zwaait. Wacht tot je stil hangt voor de volgende herhaling.',
+  },
 }
