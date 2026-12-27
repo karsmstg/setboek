@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../data/store'
 import { MUSCLES, type Muscle } from '../domain/types'
+import { Thumb } from './Body'
 import { Icon, Sheet } from './kit'
 
 export function ExercisePicker({ title, muscle, exclude, onPick, onClose }: {
@@ -22,7 +23,7 @@ export function ExercisePicker({ title, muscle, exclude, onPick, onClose }: {
           <section key={m}>
             <h3>{m}</h3>
             <ul className="rows">
-              {items.map((e) => <li key={e.id}><button type="button" className="row" onClick={() => onPick(e.id)}><strong>{e.name}</strong><Icon name="plus" /></button></li>)}
+              {items.map((e) => <li key={e.id}><button type="button" className="row" onClick={() => onPick(e.id)}><Thumb exercise={e} /><span><strong>{e.name}</strong></span><Icon name="plus" /></button></li>)}
             </ul>
           </section>
         )

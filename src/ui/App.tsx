@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { activeWorkout, flush, useStore } from '../data/store'
 import { applyUpdate, go, useRoute, useUpdate } from './device'
+import { BodyDefs } from './Body'
 import { Done } from './Done'
 import { History, WorkoutDetail } from './History'
 import { Home } from './Home'
@@ -43,13 +44,14 @@ export function App() {
     )
   }
 
-  const tab = { oefeningen: 'schemas', gewicht: 'voortgang', klaar: '' }[screen] ?? screen
+  const tab = { oefeningen: 'schemas', oefening: 'schemas', gewicht: 'voortgang', klaar: '' }[screen] ?? screen
   const view = () => {
     switch (screen) {
       case 'klaar': return <Done id={id ?? ''} />
+      case 'oefening':
       case 'voortgang': {
         const exercise = data.exercises.find((e) => e.id === id)
-        return exercise ? <ExerciseProgress key={id} exercise={exercise} /> : <Progress />
+        return exercise ? <ExerciseProgress key={id} exercise={exercise} from={screen === 'oefening' ? 'oefeningen' : 'voortgang'} /> : <Progress />
       }
       case 'gewicht': return <Weight />
       case 'geschiedenis': return id ? <WorkoutDetail key={id} id={id} /> : <History />
@@ -62,6 +64,7 @@ export function App() {
   const training = screen === 'training' && activeWorkout(data)
   return (
     <div className={training ? 'app training' : 'app'}>
+      <BodyDefs />
       {temporary && <p className="notice">Voorbeeld: deze browser bewaart hier niets. Alles is weg als je dit sluit.</p>}
       {saveError && (
         <div className="notice bad" role="alert">

@@ -2,6 +2,7 @@
 
 Ideeën die niet in de eerste versie zitten.
 
+- Een vrouwelijk lichaam als keuze bij de spierkaart.
 - Werksets per spier ook laten meetellen voor hulpspieren, zoals triceps bij chest press.
 - Een schema of trainingsdag kopiëren.
 - Gewichtsreeks per apparaat invullen, voor machines met ongelijke stappen.

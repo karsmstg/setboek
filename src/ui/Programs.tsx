@@ -4,6 +4,8 @@ import { DEFAULT_REST } from '../domain/catalog'
 import { clock, plural, range } from '../domain/format'
 import { MUSCLES, type Exercise, type Kind, type Muscle, type Program, type ProgramDay, type Range, type Size } from '../domain/types'
 import { defaultRange, effectiveRange, newId } from '../domain/workout'
+import { REGION_IDS, REGIONS, targetsOf } from '../domain/targets'
+import { Body, TargetText, Thumb } from './Body'
 import { go } from './device'
 import { ExercisePicker } from './ExercisePicker'
 import { Choice, Confirm, Empty, Icon, Page, Sheet, Stepper, Toggle } from './kit'
@@ -122,7 +124,7 @@ export function ProgramEditor({ id }: { id: string }) {
                 return (
                   <li key={i.id}>
                     <button type="button" className="row" onClick={() => setItem({ dayId: d.id, itemId: i.id })}>
-                      <span><strong>{e?.name}</strong><small>{e?.archived ? 'Gearchiveerd, wordt overgeslagen' : e && `${plural(i.sets, 'set', 'sets')} van ${range(effectiveRange(i.range, e, data.settings))} herhalingen`}</small></span><Icon name="meer" />
+                      {e && <Thumb exercise={e} />}<span><strong>{e?.name}</strong><small>{e?.archived ? 'Gearchiveerd, wordt overgeslagen' : e && `${plural(i.sets, 'set', 'sets')} van ${range(effectiveRange(i.range, e, data.settings))} herhalingen`}</small></span><Icon name="meer" />
                     </button>
                   </li>
                 )
@@ -199,8 +201,8 @@ export function Exercises() {
             <h2>{m}</h2>
             <ul className="rows">
               {items.map((e) => (
-                <li key={e.id}><button type="button" className="row" onClick={() => go(`oefeningen/${e.id}`)}>
-                  <span><strong>{e.name}</strong><small>Rust {clock(e.restSec)}{e.kind !== 'lichaam' ? `, stap ${String(e.step).replace('.', ',')} kg` : ''}</small></span><Icon name="verder" />
+                <li key={e.id}><button type="button" className="row" onClick={() => go(`oefening/${e.id}`)}>
+                  <Thumb exercise={e} /><span><strong>{e.name}</strong><small>Rust {clock(e.restSec)}{e.kind !== 'lichaam' ? `, stap ${String(e.step).replace('.', ',')} kg` : ''}</small></span><Icon name="verder" />
                 </button></li>
               ))}
             </ul>
@@ -237,12 +239,23 @@ export function ExerciseEditor({ id }: { id: string }) {
   if (!isNew && !existing) return <Page title="Deze oefening is er niet" back={back}><button type="button" className="primary" onClick={back}>Naar oefeningen</button></Page>
   const change = (c: Partial<Exercise>) => setE({ ...e, ...c })
   const name = e.name.trim()
+  const targets = targetsOf(e)
   const taken = data.exercises.some((x) => x.id !== e.id && x.name.toLowerCase() === name.toLowerCase())
   return (
     <Page title={isNew ? 'Nieuwe oefening' : 'Oefening wijzigen'} back={back}>
       <label className="field">Naam<input type="text" maxLength={80} value={e.name} onChange={(ev) => change({ name: ev.target.value })} aria-invalid={taken} /></label>
       {taken && <p className="hint-bad" role="alert">Er is al een oefening met deze naam. Kijk ook in het archief.</p>}
       <label className="field">Spiergroep<select value={e.muscle} onChange={(ev) => change({ muscle: ev.target.value as Muscle })}>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select></label>
+      <section className="field-panel"><Body targets={targets} /><TargetText targets={targets} /></section>
+      <details>
+        <summary>Spieren die meehelpen aanpassen</summary>
+        <div className="checks">
+          {REGION_IDS.filter((r) => !targets.main.includes(r)).map((r) => (
+            <Toggle key={r} label={REGIONS[r]} on={targets.helps.includes(r)}
+              onChange={(on) => change({ helps: on ? [...targets.helps, r] : targets.helps.filter((x) => x !== r) })} />
+          ))}
+        </div>
+      </details>
       <Choice<Size> label="Grootte" options={[['klein', 'Klein'], ['groot', 'Groot']]} value={e.size}
         onChange={(size) => size && change({ size, restSec: e.restSec === DEFAULT_REST[e.size] ? DEFAULT_REST[size] : e.restSec })} />
       <div>

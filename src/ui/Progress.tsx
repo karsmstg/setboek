@@ -1,75 +1,48 @@
 import { useMemo, useState } from 'react'
 import { deleteBodyWeight, saveBodyWeight, useStore } from '../data/store'
 import { advise } from '../domain/advice'
-import { addDays, ago, dateDay, dateKey, dateShort, load, num, plural, setsText, weekStart } from '../domain/format'
-import { average7, e1rm, MAX_E1RM_REPS, records, series, weekSets, type Metric } from '../domain/progress'
-import { MUSCLES, type Exercise } from '../domain/types'
+import { addDays, ago, dateDay, dateKey, dateShort, load, num, plural, setsText } from '../domain/format'
+import { average7, e1rm, MAX_E1RM_REPS, records, series, type Metric } from '../domain/progress'
+import { targetsOf } from '../domain/targets'
+import type { Exercise } from '../domain/types'
 import { effectiveRange, newId, sessionsFor } from '../domain/workout'
 import { AdviceNote } from './AdviceNote'
+import { Body, TargetText, Thumb } from './Body'
 import { Chart } from './Chart'
 import { go } from './device'
-import { Choice, Empty, Icon, Page, Stepper } from './kit'
+import { Choice, Empty, HeroPage, Icon, Page, Stepper } from './kit'
+import { Muscles } from './Muscles'
+
+type Part = 'spieren' | 'oefeningen'
+let part: Part = 'spieren'
 
 export function Progress() {
   const { data } = useStore()
-  const thisWeek = weekStart(dateKey(Date.now()))
-  const [monday, setMonday] = useState(thisWeek)
+  const [view, setView] = useState<Part>(part)
+  const today = dateKey(Date.now())
   const last = useMemo(() => {
     const out = new Map<string, string>()
     for (const w of data.workouts) if (w.finishedAt !== null) for (const e of w.entries) if (e.sets.some((s) => !s.warmup)) out.set(e.exercise.exerciseId, w.date)
     return out
   }, [data.workouts])
-  const weight = data.settings.trackBodyWeight && (
-    <button type="button" className="secondary" onClick={() => go('gewicht')}>Lichaamsgewicht</button>
-  )
-  if (last.size === 0) {
-    return (
-      <Page title="Voortgang">
-        <Empty title="Nog niets om te vergelijken" text="Na je eerste training zie je hier je sets per spier, grafieken en records." action="Naar trainen" onAction={() => go('')} />
-        {weight}
-      </Page>
-    )
-  }
-  const now = weekSets(data.workouts, monday)
-  const before = weekSets(data.workouts, addDays(monday, -7))
-  const max = Math.max(1, ...Object.values(now), ...Object.values(before))
   const exercises = data.exercises.filter((e) => last.has(e.id)).sort((a, b) => last.get(b.id)!.localeCompare(last.get(a.id)!) || a.name.localeCompare(b.name))
   return (
     <Page title="Voortgang">
-      <section>
-        <h2>Werksets per spier</h2>
-        <div className="week-nav">
-          <button type="button" className="icon-button" aria-label="Week eerder" onClick={() => setMonday(addDays(monday, -7))}><Icon name="terug" /></button>
-          <span aria-live="polite">{monday === thisWeek ? 'Deze week' : `${dateDay(monday)} tot ${dateDay(addDays(monday, 6))}`}</span>
-          <button type="button" className="icon-button" aria-label="Week later" disabled={monday >= thisWeek} onClick={() => setMonday(addDays(monday, 7))}><Icon name="verder" /></button>
-        </div>
-        <table className="week">
-          <thead><tr><th scope="col">Spier</th><th scope="col">Sets</th><th scope="col">Week ervoor</th></tr></thead>
-          <tbody>
-            {MUSCLES.map((m) => (
-              <tr key={m}>
-                <th scope="row">{m}</th>
-                <td><span className="week-bar"><i style={{ width: `${(now[m] / max) * 100}%` }} /><strong>{now[m]}</strong></span></td>
-                <td>{before[m]}</td>
-              </tr>
+      <Choice<Part> label="Onderdeel" hideLabel options={[['spieren', 'Spieren'], ['oefeningen', 'Oefeningen']]} value={view} onChange={(v) => { if (v) { part = v; setView(v) } }} />
+      {view === 'spieren' ? <Muscles /> : exercises.length === 0
+        ? <Empty title="Nog niets om te vergelijken" text="Na je eerste training zie je hier per oefening een grafiek en je records." action="Naar trainen" onAction={() => go('')} />
+        : (
+          <ul className="rows">
+            {exercises.map((e) => (
+              <li key={e.id}>
+                <button type="button" className="row" onClick={() => go(`voortgang/${e.id}`)}>
+                  <Thumb exercise={e} /><span><strong>{e.name}</strong><small>Laatst {ago(last.get(e.id)!, today)}</small></span><Icon name="verder" />
+                </button>
+              </li>
             ))}
-          </tbody>
-        </table>
-        <p className="muted">Telt alleen de hoofdspier van een oefening, zonder opwarmsets.</p>
-      </section>
-      <section>
-        <h2>Per oefening</h2>
-        <ul className="rows">
-          {exercises.map((e) => (
-            <li key={e.id}>
-              <button type="button" className="row" onClick={() => go(`voortgang/${e.id}`)}>
-                <span><strong>{e.name}</strong><small>Laatst {ago(last.get(e.id)!, dateKey(Date.now()))}</small></span><Icon name="verder" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {weight}
+          </ul>
+        )}
+      {data.settings.trackBodyWeight && <button type="button" className="secondary" onClick={() => go('gewicht')}>Lichaamsgewicht</button>}
     </Page>
   )
 }
@@ -77,7 +50,7 @@ export function Progress() {
 const METRICS: [Metric, string][] = [['gewicht', 'Gewicht'], ['herhalingen', 'Herhalingen'], ['maximum', 'Maximum']]
 const PERIODS = [[91, '3 maanden'], [365, '1 jaar'], [0, 'Alles']] as const
 
-export function ExerciseProgress({ exercise }: { exercise: Exercise }) {
+export function ExerciseProgress({ exercise, from }: { exercise: Exercise; from: 'voortgang' | 'oefeningen' }) {
   const { data } = useStore()
   const { kind } = exercise
   const today = dateKey(Date.now())
@@ -89,18 +62,26 @@ export function ExerciseProgress({ exercise }: { exercise: Exercise }) {
     () => series(sessions, kind, metric).filter((p) => period === 0 || p.date > addDays(today, -period)),
     [sessions, kind, metric, period, today],
   )
-  const back = () => go('voortgang')
+  // Een oefening open je vanaf verschillende schermen, dus terug naar waar je vandaan kwam.
+  const back = () => (from === 'oefeningen' && history.length > 1 ? history.back() : go(from))
+  const targets = targetsOf(exercise)
+  const hero = <><Body targets={targets} /><TargetText targets={targets} /></>
+  const edit = <button type="button" className="icon-button" aria-label="Oefening wijzigen" onClick={() => go(`oefeningen/${exercise.id}`)}><Icon name="wijzig" /></button>
   if (!sessions.some((s) => s.sets.length > 0)) {
-    return <Page title={exercise.name} back={back}><Empty title="Nog geen werksets" text="Er zijn nog geen sets met deze soort gewicht." action="Naar trainen" onAction={() => go('')} /></Page>
+    return <HeroPage title={exercise.name} back={back} action={edit} hero={hero}><Empty title="Nog geen werksets" text="Na je eerste training staan hier je grafiek en records." action="Naar trainen" onAction={() => go('')} /></HeroPage>
   }
   const r = records(sessions, kind)
   const newest = sessions.filter((s) => s.sets.length > 0).reverse()
   const show = (v: number) => (metric === 'herhalingen' ? `${num(v)} herhalingen` : metric === 'maximum' ? `ongeveer ${num(v, 1)} kg` : load(v, kind))
   const metrics = METRICS.filter(([m]) => (m !== 'gewicht' || kind !== 'lichaam') && (m !== 'maximum' || kind === 'gewicht'))
   return (
-    <Page title={exercise.name} back={back}>
-      <AdviceNote advice={advise({ sessions, kind, step: exercise.step, today, range: effectiveRange(null, exercise, data.settings) })} />
+    <HeroPage title={exercise.name} back={back} action={edit} hero={hero}>
       <section>
+        <h2>Volgende keer</h2>
+        <AdviceNote advice={advise({ sessions, kind, step: exercise.step, today, range: effectiveRange(null, exercise, data.settings) })} />
+      </section>
+      <section>
+        <h2>Verloop</h2>
         {metrics.length > 1 && <Choice label="Wat wil je zien?" hideLabel options={metrics} value={metric} onChange={(m) => m && setMetric(m)} />}
         {points.length > 0
           ? <Chart points={points} title={`${exercise.name}, ${metric}`} format={show} />
@@ -144,7 +125,7 @@ export function ExerciseProgress({ exercise }: { exercise: Exercise }) {
         </ul>
         {!all && newest.length > 10 && <button type="button" className="secondary" onClick={() => setAll(true)}>Alle {newest.length} tonen</button>}
       </section>
-    </Page>
+    </HeroPage>
   )
 }
 

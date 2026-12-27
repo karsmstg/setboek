@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { deleteWorkout, getData, saveExercise, saveWorkout, updateActive, useStore } from '../data/store'
 import { clock, dateKey, dateDay, load, num, plural, range, sameKg, setText, setsText } from '../domain/format'
+import { targetsOf } from '../domain/targets'
 import { adjust, remaining } from '../domain/timer'
 import type { Draft, Entry, Kind, RestTimer, Rir, Workout } from '../domain/types'
 import {
@@ -12,6 +13,7 @@ import { DEFAULT_REST } from '../domain/catalog'
 import { canKeepAwake, go, signal, unlockSound, useNow, useWakeLock } from './device'
 import { ExercisePicker } from './ExercisePicker'
 import { AdviceNote } from './AdviceNote'
+import { Body, TargetText, Thumb } from './Body'
 import { Bar, Choice, Confirm, Icon, Sheet, Stepper, Toggle } from './kit'
 import { KG_LABEL, SetEditor } from './SetEditor'
 
@@ -21,6 +23,7 @@ const DOUBLE_TAP_MS = 700
 
 export function Train({ workout }: { workout: Workout }) {
   useWakeLock()
+  const { data } = useStore()
   const [sheet, setSheet] = useState<'lijst' | 'toevoegen' | 'afronden' | null>(null)
   const entry = workout.entries.find((e) => e.id === workout.currentEntryId) ?? workout.entries[0]
 
@@ -72,6 +75,7 @@ export function Train({ workout }: { workout: Workout }) {
               <li key={e.id}>
                 <button type="button" className="row" aria-current={e === entry ? 'step' : undefined}
                   onClick={() => { void updateActive((w) => ({ ...w, currentEntryId: e.id })); setSheet(null) }}>
+                  <Thumb exercise={data.exercises.find((x) => x.id === e.exercise.exerciseId) ?? { id: e.exercise.exerciseId, muscle: e.exercise.muscle }} />
                   <span>
                     <strong>{e.exercise.name}</strong>
                     <small>{e.skipped ? 'Overgeslagen' : `${workSets(e).length} van ${plural(e.targetSets, 'set', 'sets')} klaar`}</small>
@@ -100,7 +104,7 @@ export function Train({ workout }: { workout: Workout }) {
 function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry; onFinish: () => void }) {
   const { data } = useStore()
   const { exercise } = entry
-  const [sheet, setSheet] = useState<'opties' | 'vervangen' | 'timer' | null>(null)
+  const [sheet, setSheet] = useState<'opties' | 'vervangen' | 'timer' | 'spieren' | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [extra, setExtra] = useState(false)
   const [spoken, setSpoken] = useState('')
@@ -111,6 +115,7 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
   const sessions = useMemo(() => sessionsFor(data.workouts, exercise.exerciseId, exercise.kind), [data.workouts, exercise.exerciseId, exercise.kind])
   const previous = lastSession(sessions)
   const own = data.exercises.find((e) => e.id === exercise.exerciseId)
+  const shown = own ?? { id: exercise.exerciseId, muscle: exercise.muscle }
   const step = own?.step ?? exercise.step
   const warmups = entry.sets.filter((s) => s.warmup).length
   const fresh = useMemo(() => {
@@ -159,7 +164,9 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
   return (
     <>
       <div className="train-body">
+        <div className="train-top">
         <div className="train-title">
+          <button type="button" className="thumb-button" aria-label={`Spieren bij ${exercise.name} bekijken`} onClick={() => setSheet('spieren')}><Thumb exercise={shown} /></button>
           <h1 ref={heading} tabIndex={-1}>{exercise.name}</h1>
           <button type="button" className="icon-button" aria-label="Opties voor deze oefening" onClick={() => setSheet('opties')}><Icon name="meer" /></button>
         </div>
@@ -176,6 +183,8 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
               ? { label: `Gebruik ${num(advice.kg)} kg`, run: () => change({ kg: advice.kg!, reps: entry.range.min }) } : undefined} />
           )
           : <WarmupNote kg={entry.planKg ?? 0} step={step} kind={exercise.kind} index={warmups} />}
+        </div>
+        <div className="train-work">
 
         {entry.sets.length > 0 && (
           <ul className="sets" aria-label="Sets van vandaag">
@@ -221,6 +230,7 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
           </section>
         )}
         <p className="sr" role="status">{spoken}</p>
+        </div>
       </div>
 
       <footer className="train-foot">
@@ -251,6 +261,11 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
               })
             }}>Oefening overslaan</button>
           )}
+        </Sheet>
+      )}
+      {sheet === 'spieren' && (
+        <Sheet title={exercise.name} onClose={() => setSheet(null)}>
+          <div className="field-panel"><Body targets={targetsOf(shown)} /><TargetText targets={targetsOf(shown)} /></div>
         </Sheet>
       )}
       {sheet === 'vervangen' && (

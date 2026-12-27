@@ -58,4 +58,6 @@ De site is de inhoud van de branch `gh-pages`: een kopie van `dist` met een leeg
 Databasewijziging nodig? Voeg een stap toe aan `MIGRATIONS` in `src/data/db.ts`. Wijzig geen
 bestaande stap en wis niets.
 
-Cijferlettertype: Barlow Condensed, SIL Open Font License (`src/ui/cijfers-LICENTIE.txt`).
+Lettertypen: Barlow en Barlow Condensed, SIL Open Font License (`src/ui/cijfers-LICENTIE.txt`).
+Tekening van het lichaam: react-native-body-highlighter, MIT (`src/ui/body-LICENTIE.txt`).
+Alle licenties gaan mee met de site in `licenties.txt`.

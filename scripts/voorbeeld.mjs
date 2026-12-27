@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 const assets = readdirSync('dist/assets')
 const read = (ext, enc = 'utf8') => readFileSync(`dist/assets/${assets.find((f) => f.endsWith(ext))}`, enc)
-const css = read('.css').replace(/url\([^)]*\.woff2\)/, () => `url(data:font/woff2;base64,${read('.woff2', 'base64')})`)
+const css = read('.css').replace(/url\([^)]*?([^/)]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(`dist/assets/${f}`, 'base64')})`)
 const js = read('.js').replaceAll('</script', '<\\/script')
 const html = readFileSync('dist/index.html', 'utf8')
   .replace(/<meta http-equiv[^>]*>/, `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:" />`)

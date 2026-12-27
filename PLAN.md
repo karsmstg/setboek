@@ -41,7 +41,7 @@ Elke regel is een controle die kan mislukken.
 
 1. **Trainen**: volgende training, andere dagen, losse training.
 2. **Tijdens de training**: oefening, vorige keer, huidige set, advies en timer.
-3. **Voortgang**: sets per spier per week, en per oefening grafiek en records.
+3. **Voortgang**: spierkaart per week, en per oefening het lichaam, grafiek en records.
 4. **Geschiedenis**: zoeken, bekijken en verbeteren.
 5. **Schema's**: schema's en oefeningen beheren.
 6. **Meer**: back-up, herstel, lichaamsgewicht en instellingen.
@@ -63,9 +63,13 @@ Elke regel is een controle die kan mislukken.
 
 ## Vormgeving
 
-- Eén accent: het blauw van een schijf van 20 kilo. Neutrale vlakken, licht en donker.
-- Cijfers in Barlow Condensed, zoals de cijfers op een halterschijf. Overige tekst in het
-  systeemlettertype.
-- Kenmerk: de voortgang van de training is een halterstang; elke oefening is een schijf,
-  een grote spier een grote schijf. Het aantal staat er ook in woorden bij.
-- Vaste afstanden: 4, 8, 12, 16, 24 en 32 pixels.
+- Het lichaam is het kenmerk: elk belangrijk scherm opent met een petrol veld waarop de
+  spieren oplichten die je traint. De rest blijft rustig.
+- Twee rustige kleuren, petrol (`#113a40`) en wit, met één accent: amber (`#ffb72b`). Amber
+  is op het petrol veld altijd een werkende spier of de belangrijkste knop.
+- Fel amber traint vooral, gedempt amber helpt mee. Het staat er altijd ook in woorden bij.
+- Eén lettertypefamilie: Barlow voor tekst, Barlow Condensed voor cijfers.
+- Tijdens de training is de voortgang een halterstang; elke oefening is een schijf.
+- Vaste afstanden: 4, 8, 12, 16, 24 en 32 pixels. Hoeken: 20 buiten, 12 en 8 daarbinnen.
+- Een blad opent in 240 ms en sluit in 160 ms. Geen animatie loopt door.
+- `src/domain/targets.ts` bepaalt per oefening de spieren; `src/ui/Body.tsx` tekent ze.

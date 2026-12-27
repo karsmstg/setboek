@@ -3,9 +3,11 @@ import { advise } from '../domain/advice'
 import { dateKey, load, num, plural } from '../domain/format'
 import { records } from '../domain/progress'
 import { sessionsFor, workSets } from '../domain/workout'
+import { combine, targetsOf } from '../domain/targets'
 import { AdviceNote } from './AdviceNote'
+import { Body } from './Body'
 import { go } from './device'
-import { Page } from './kit'
+import { HeroPage, Page } from './kit'
 
 export function Done({ id }: { id: string }) {
   const { data } = useStore()
@@ -18,9 +20,12 @@ export function Done({ id }: { id: string }) {
     if (seen.has(key) || (workSets(e).length === 0 && !e.pain)) return false
     return seen.add(key)
   })
+  const trained = combine(list.map((e) => targetsOf(data.exercises.find((x) => x.id === e.exercise.exerciseId) ?? { id: e.exercise.exerciseId, muscle: e.exercise.muscle })))
   return (
-    <Page title="Training bewaard">
-      <p className="lead">{w.name}: {plural(sets, 'werkset', 'werksets')} in {plural(Math.max(1, Math.round((w.finishedAt - w.startedAt) / 60_000)), 'minuut', 'minuten')}.</p>
+    <HeroPage title="Training bewaard" hero={<>
+      <Body targets={trained} />
+      <p>{w.name}: {plural(sets, 'werkset', 'werksets')} in {plural(Math.max(1, Math.round((w.finishedAt - w.startedAt) / 60_000)), 'minuut', 'minuten')}.</p>
+    </>}>
       {list.length > 0 && (
         <section>
           <h2>Volgende keer</h2>
@@ -47,6 +52,6 @@ export function Done({ id }: { id: string }) {
       )}
       <button type="button" className="primary" onClick={() => go('', true)}>Klaar</button>
       <button type="button" className="secondary" onClick={() => go(`geschiedenis/${w.id}`)}>Training bekijken of verbeteren</button>
-    </Page>
+    </HeroPage>
   )
 }

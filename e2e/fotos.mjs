@@ -59,7 +59,14 @@ async function run(colorScheme, width) {
     ['begin', ''], ['voortgang', 'voortgang'], ['oefening-voortgang', 'voortgang/chest-press'], ['geschiedenis', 'geschiedenis'], ['schemas', 'schemas'],
     ['schema-wijzigen', 'schemas/boven-onder-4'], ['oefeningen', 'oefeningen'], ['oefening-wijzigen', 'oefeningen/chest-press'], ['gewicht', 'gewicht'],
   ]) { await page.goto(`${web.url}#/${path}`); await shot(name) }
+  await page.goto(`${web.url}#/oefening/lat-pulldown`)
+  await shot('oefening-spieren')
   await page.goto(`${web.url}#/voortgang`)
+  await page.getByLabel('Tik op een spier of kies hier').selectOption('borst')
+  await shot('voortgang-spier')
+  await button(page, 'Oefeningen').tap()
+  await shot('voortgang-oefeningen')
+  await button(page, 'Spieren').tap()
   await button(page, 'Week eerder').tap()
   await shot('voortgang-week')
   await page.goto(`${web.url}#/geschiedenis`)
@@ -74,6 +81,10 @@ async function run(colorScheme, width) {
     const [toggle, foot] = [await page.getByRole('switch', { name: 'Pijn' }).boundingBox(), await page.locator('.train-foot').boundingBox()]
     assert(toggle.y + toggle.height <= foot.y + 1, `Pijn eindigt op ${toggle.y + toggle.height}, voet begint op ${foot.y}`)
   })
+  await button(page, 'Spieren bij Chest press bekijken').tap()
+  await shot('trainen-spieren')
+  await button(page, 'Sluiten').tap()
+  await page.waitForTimeout(250)
   await button(page, 'Opties voor deze oefening').tap()
   await shot('trainen-opties')
   await button(page, 'Rusttijd aanpassen').tap()

@@ -113,6 +113,27 @@ await check('vervangen, overslaan, toevoegen en notitie', async () => {
   await button(page, 'Set 1 klaar').tap()
 })
 
+await check('per oefening zie je op het lichaam welke spieren je traint', async () => {
+  const shown = (kind) => page.locator(`main .body .spier.${kind}`).evaluateAll((els) => [...new Set(els.map((e) => e.dataset.spier))].sort().join())
+  await page.goto(`${web.url}#/`)
+  await page.goto(`${web.url}#/oefening/lat-pulldown`)
+  await page.getByText('Brede rugspier', { exact: true }).waitFor()
+  assert(await shown('hoofd') === 'lat' && await shown('hulp') === 'biceps,bovenrug,onderarm', `${await shown('hoofd')} / ${await shown('hulp')}`)
+  await button(page, 'Terug').tap()
+  await page.waitForFunction(() => location.hash === '#/')
+})
+
+await check('op een spier tikken toont de oefeningen, en de getrainde spier is gekleurd', async () => {
+  await page.goto(`${web.url}#/voortgang`)
+  const chest = page.locator('main .body [data-spier=borst]')
+  assert(/stap-1/.test(await chest.getAttribute('class')), 'borst is niet gekleurd na de training')
+  const box = await chest.boundingBox()
+  await page.touchscreen.tap(box.x + box.width * 0.25, box.y + box.height / 2)
+  await page.getByRole('heading', { name: 'Vooral getraind met' }).waitFor()
+  await button(page, 'Chest press').tap()
+  await page.getByRole('heading', { name: 'Verloop' }).waitFor()
+})
+
 await check('geen fouten in de browser', async () => assert(errors.length === 0, errors.join('\n')))
 await page.screenshot({ path: process.env.FOTO ?? '/dev/null', type: 'png' }).catch(() => {})
 await browser.close()

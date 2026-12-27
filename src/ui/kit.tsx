@@ -7,7 +7,7 @@ const PATHS = {
   meer: 'M5 12h.01M12 12h.01M19 12h.01', let: 'M12 8v5M12 16.5h.01M12 3l9.5 17h-19z',
   trainen: 'M3 12h18M7 6v12M17 6v12M4 9v6M20 9v6', voortgang: 'M4 19h16M5 15l4-5 4 3 6-8',
   geschiedenis: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', schemas: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
-  opties: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',
+  wijzig: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', opties: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',
 } as const
 export type IconName = keyof typeof PATHS
 export const Icon = ({ name }: { name: IconName }) => (
@@ -78,6 +78,14 @@ export const Toggle = ({ label, on, onChange, note }: { label: string; on: boole
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
+  const [closing, setClosing] = useState(false)
+  const close = () => {
+    if (closing) return
+    // Sluiten gaat sneller dan openen; zonder beweging meteen.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { onClose(); return }
+    setClosing(true)
+    setTimeout(onClose, 160)
+  }
   useEffect(() => {
     const opener = document.activeElement
     const d = ref.current
@@ -85,11 +93,11 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     return () => { if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true }) }
   }, [])
   return (
-    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+    <dialog ref={ref} className={closing ? 'closing' : undefined} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); close() }} onClick={(e) => { if (e.target === ref.current) close() }}>
       <div className="sheet">
         <header>
           <h2 id={id}>{title}</h2>
-          <button type="button" className="icon-button" aria-label="Sluiten" onClick={onClose}><Icon name="sluit" /></button>
+          <button type="button" className="icon-button" aria-label="Sluiten" onClick={close}><Icon name="sluit" /></button>
         </header>
         {children}
       </div>
@@ -114,6 +122,21 @@ export const Page = ({ title, back, children, action }: { title: string; back?: 
       <h1>{title}</h1>
       {action}
     </header>
+    {children}
+  </main>
+)
+
+/** Scherm met een donker veld bovenaan, waarin het lichaam de hoofdrol heeft. */
+export const HeroPage = ({ title, back, action, hero, children }: { title: string; back?: () => void; action?: ReactNode; hero: ReactNode; children?: ReactNode }) => (
+  <main className="page with-hero">
+    <div className="hero">
+      <header className="page-head">
+        {back && <button type="button" className="icon-button" aria-label="Terug" onClick={back}><Icon name="terug" /></button>}
+        <h1>{title}</h1>
+        {action}
+      </header>
+      {hero}
+    </div>
     {children}
   </main>
 )

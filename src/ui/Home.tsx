@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { activeWorkout, getData, saveSettings, saveWorkout, useStore } from '../data/store'
 import { backupDue } from '../domain/backup'
-import { ago, dateKey, plural } from '../domain/format'
+import { ago, dateKey, plural, range } from '../domain/format'
 import type { Program, ProgramDay } from '../domain/types'
-import { isDone, nextDay, startWorkout } from '../domain/workout'
+import { combine, targetsOf } from '../domain/targets'
+import { effectiveRange, isDone, nextDay, startWorkout } from '../domain/workout'
 import { go } from './device'
-import { Icon, Page, Toggle } from './kit'
+import { Body, names, Thumb } from './Body'
+import { HeroPage, Icon, Toggle } from './kit'
 
 function start(program: Program | null, day: ProgramDay | null) {
   // Er is altijd hooguit één open training, ook na dubbel tikken.
@@ -21,20 +23,30 @@ export function Home() {
   const [choosing, setChoosing] = useState(false)
   const program = programs.find((p) => p.id === settings.activeProgramId && !p.archived)
 
+  const byId = new Map(exercises.map((e) => [e.id, e]))
+  const targetsFor = (ids: string[]) => combine(ids.flatMap((id) => { const e = byId.get(id); return e && !e.archived ? [targetsOf(e)] : [] }))
+
   if (active) {
     const done = active.entries.filter(isDone).length
     return (
-      <Page title="Je training loopt nog">
-        <p className="lead">{active.name}, {ago(active.date, dateKey(Date.now()))} begonnen. {done} van {plural(active.entries.length, 'oefening', 'oefeningen')} klaar.</p>
-        <button type="button" className="primary" onClick={() => go('training')}>Verder met {active.name}</button>
-      </Page>
+      <HeroPage title={active.name} hero={
+        <>
+          <p>Je training loopt nog, {ago(active.date, dateKey(Date.now()))} begonnen. {done} van {plural(active.entries.length, 'oefening', 'oefeningen')} klaar.</p>
+          <Body targets={targetsFor(active.entries.map((e) => e.exercise.exerciseId))} />
+          <button type="button" className="primary" onClick={() => go('training')}>Verder met {active.name}</button>
+        </>
+      } />
     )
   }
 
   if (!program || choosing) {
     return (
-      <Page title="Hoe vaak wil je trainen?" back={choosing ? () => setChoosing(false) : undefined}>
-        <p>Kies een schema. Je kunt later alles aanpassen.</p>
+      <HeroPage title="Hoe vaak wil je trainen?" back={choosing ? () => setChoosing(false) : undefined} hero={
+        <>
+          <Body targets={targetsFor(['chest-press', 'lat-pulldown', 'leg-press', 'seated-leg-curl'])} />
+          <p>Kies een schema. Bij elke oefening zie je welke spieren je traint.</p>
+        </>
+      }>
         <Toggle label="Ik begin net met krachttraining" note={settings.beginner ? '8 tot 12 herhalingen per set' : '5 tot 9 herhalingen per set'}
           on={settings.beginner} onChange={(beginner) => void saveSettings({ beginner })} />
         <ul className="rows">
@@ -47,37 +59,57 @@ export function Home() {
           ))}
         </ul>
         <button type="button" className="secondary" onClick={() => start(null, null)}>Losse training zonder schema</button>
-      </Page>
+      </HeroPage>
     )
   }
 
-  const names = new Map(exercises.filter((e) => !e.archived).map((e) => [e.id, e.name]))
-  const list = (d: ProgramDay) => d.items.map((i) => names.get(i.exerciseId)).filter(Boolean)
+  const list = (d: ProgramDay) => d.items.flatMap((i) => { const e = byId.get(i.exerciseId); return e && !e.archived ? [{ item: i, e }] : [] })
   const next = nextDay(program.days, program.id, workouts)
   const due = backupDue(data, Date.now())
   const last = workouts.findLast((w) => w.finishedAt !== null)
+  const today = next && targetsFor(next.items.map((i) => i.exerciseId))
   return (
-    <Page title={next ? next.name : program.name}>
-      {!next && (
+    <HeroPage title={next ? next.name : program.name} hero={next && today ? (
+      <>
+        <p>{last ? `Je volgende training. Laatst getraind: ${ago(last.date, dateKey(Date.now()))}.` : 'Je eerste training van dit schema.'}</p>
+        <Body targets={today} />
+        <p className="hero-names">{names(today.main)}</p>
+        <button type="button" className="primary" onClick={() => start(program, next)}>Start {next.name}</button>
+      </>
+    ) : (
+      <>
+        <p>Dit schema heeft nog geen trainingen.</p>
+        <button type="button" className="primary" onClick={() => go(`schemas/${program.id}`)}>Schema invullen</button>
+      </>
+    )}>
+      {due !== null && (
         <section>
-          <p>Dit schema heeft nog geen trainingen.</p>
-          <button type="button" className="primary" onClick={() => go(`schemas/${program.id}`)}>Schema invullen</button>
+          <p>{settings.lastBackupAt ? `Je laatste back-up is ${due} dagen oud.` : 'Je hebt nog geen back-up van je trainingen.'}</p>
+          <button type="button" className="secondary" onClick={() => go('meer')}>Naar back-up</button>
         </section>
       )}
       {next && (
         <section>
-          <p className="muted">{last ? `Volgende training. Laatst getraind: ${ago(last.date, dateKey(Date.now()))}.` : 'Je eerste training van dit schema.'}</p>
-          <ol className="plain">{list(next).map((n, i) => <li key={i}>{n}</li>)}</ol>
-          <button type="button" className="primary" onClick={() => start(program, next)}>Start {next.name}</button>
+          <h2>Deze oefeningen</h2>
+          <ol className="rows">
+            {list(next).map(({ item, e }) => (
+              <li key={item.id}>
+                <button type="button" className="row" onClick={() => go(`oefening/${e.id}`)}>
+                  <Thumb exercise={e} />
+                  <span><strong>{e.name}</strong><small>{plural(item.sets, 'set', 'sets')} van {range(effectiveRange(item.range, e, settings))}</small></span><Icon name="verder" />
+                </button>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
       <section>
-        <h2>Andere training</h2>
+        <h2>Liever een andere training?</h2>
         <ul className="rows">
           {program.days.filter((d) => d !== next).map((d) => (
             <li key={d.id}>
               <button type="button" className="row" onClick={() => start(program, d)}>
-                <span><strong>{d.name}</strong><small>{list(d).join(', ')}</small></span><Icon name="verder" />
+                <span><strong>{d.name}</strong><small>{names(targetsFor(d.items.map((i) => i.exerciseId)).main)}</small></span><Icon name="verder" />
               </button>
             </li>
           ))}
@@ -85,12 +117,6 @@ export function Home() {
         </ul>
         <button type="button" className="secondary" onClick={() => setChoosing(true)}>Ander schema kiezen</button>
       </section>
-      {due !== null && (
-        <section>
-          <p className="muted">{settings.lastBackupAt ? `Je laatste back-up is ${due} dagen oud.` : 'Je hebt nog geen back-up van je trainingen.'}</p>
-          <button type="button" className="secondary" onClick={() => go('meer')}>Naar back-up</button>
-        </section>
-      )}
-    </Page>
+    </HeroPage>
   )
 }
