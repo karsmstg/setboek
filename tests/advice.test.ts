@@ -36,7 +36,7 @@ describe('verhogen', () => {
     const w = workout(D, 'chest-press', [set(40, 5, { warmup: true, rir: 0 }), set(80, 9), set(80, 9)])
     expect(ask(sessionsFor([w], 'chest-press', 'gewicht'))).toMatchObject({ type: 'meer', kg: 82.5 })
     const light = workout(D, 'chest-press', [set(120, 9, { warmup: true }), set(80, 9), set(80, 7)])
-    expect(ask(sessionsFor([light], 'chest-press', 'gewicht')).title).toContain('80 kg')
+    expect(ask(sessionsFor([light], 'chest-press', 'gewicht')).title).toBe('Blijf op 80 kg')
   })
   it('rekent netjes met kleine stappen', () => {
     expect(ask([session(D, [set(7.7, 9), set(7.7, 9)])], { step: 1.1 }).kg).toBe(8.8)

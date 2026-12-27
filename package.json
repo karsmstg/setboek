@@ -10,6 +10,7 @@
     "bewijs": "node scripts/bewijs.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "fotos": "node e2e/fotos.mjs",
     "voorbeeld": "node scripts/voorbeeld.mjs",
     "e2e": "node e2e/route.mjs && node e2e/gegevens.mjs"
   },
