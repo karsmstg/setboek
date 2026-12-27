@@ -43,6 +43,11 @@ Iedereen met het adres kan de lege app openen. Je trainingen staan alleen in de 
 eigen telefoon en worden nergens heen gestuurd. Houd hetzelfde adres aan: op een ander adres
 begint de app leeg en heb je een back-up nodig.
 
+## Online zetten
+
+De site is de inhoud van de branch `gh-pages`: een kopie van `dist` met een leeg bestand
+`.nojekyll`. Een nieuwe versie komt dus pas online als die branch wordt bijgewerkt.
+
 ## Opbouw
 
 - `src/domain`: rekenregels, zonder scherm of opslag
