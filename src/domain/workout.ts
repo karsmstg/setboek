@@ -89,7 +89,7 @@ export function nextDraft(entry: Entry, previous: Session | null, warmup = false
   return {
     id: newId(),
     kg: (followsPlan ? match?.kg : last?.kg) ?? last?.kg ?? 0,
-    reps: match?.reps ?? last?.reps ?? entry.range.min,
+    reps: (followsPlan ? match?.reps : last?.reps) ?? last?.reps ?? entry.range.min,
     warmup, rir: null, poorForm: false,
   }
 }
