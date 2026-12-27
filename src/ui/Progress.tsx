@@ -12,6 +12,7 @@ import { Chart } from './Chart'
 import { go } from './device'
 import { Choice, Empty, HeroPage, Icon, Page, Stepper } from './kit'
 import { Muscles } from './Muscles'
+import { TipList } from './TipList'
 
 type Part = 'spieren' | 'oefeningen'
 let part: Part = 'spieren'
@@ -68,7 +69,7 @@ export function ExerciseProgress({ exercise, from }: { exercise: Exercise; from:
   const hero = <><Body targets={targets} /><TargetText targets={targets} /></>
   const edit = <button type="button" className="icon-button" aria-label="Oefening wijzigen" onClick={() => go(`oefeningen/${exercise.id}`)}><Icon name="wijzig" /></button>
   if (!sessions.some((s) => s.sets.length > 0)) {
-    return <HeroPage title={exercise.name} back={back} action={edit} hero={hero}><Empty title="Nog geen werksets" text="Na je eerste training staan hier je grafiek en records." action="Naar trainen" onAction={() => go('')} /></HeroPage>
+    return <HeroPage title={exercise.name} back={back} action={edit} hero={hero}><TipList id={exercise.id} /><Empty title="Nog geen werksets" text="Na je eerste training staan hier je grafiek en records." action="Naar trainen" onAction={() => go('')} /></HeroPage>
   }
   const r = records(sessions, kind)
   const newest = sessions.filter((s) => s.sets.length > 0).reverse()
@@ -76,6 +77,7 @@ export function ExerciseProgress({ exercise, from }: { exercise: Exercise; from:
   const metrics = METRICS.filter(([m]) => (m !== 'gewicht' || kind !== 'lichaam') && (m !== 'maximum' || kind === 'gewicht'))
   return (
     <HeroPage title={exercise.name} back={back} action={edit} hero={hero}>
+      <TipList id={exercise.id} />
       <section>
         <h2>Volgende keer</h2>
         <AdviceNote advice={advise({ sessions, kind, step: exercise.step, today, range: effectiveRange(null, exercise, data.settings) })} />

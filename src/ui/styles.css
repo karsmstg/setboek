@@ -271,3 +271,10 @@ i.hulp, .legend i.stap-1 { background: var(--stap-1); }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 15px; color: var(--zacht); }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .checks { display: grid; }
+
+.tips { display: grid; gap: 12px; }
+.tips ol { list-style: decimal; padding-left: 24px; display: grid; gap: 8px; }
+.tips li { padding-left: 4px; }
+.tips li::marker { font-weight: 600; color: var(--zacht); }
+.tips p { display: flex; gap: 12px; padding: 12px; background: var(--vlak); border-radius: var(--hoek); }
+.tips p strong { display: block; }

@@ -114,6 +114,7 @@ export function ProgramEditor({ id }: { id: string }) {
       <NameField label="Naam" value={p.name} onSave={(name) => update(() => ({ name }))} />
       <NameField label="Toelichting" value={p.note} max={500} optional onSave={(note) => update(() => ({ note }))} />
       {!isActive && <button type="button" className="primary" disabled={p.days.length === 0} onClick={() => { void saveSettings({ activeProgramId: p.id }); go('') }}>Dit schema gebruiken</button>}
+      <p className="muted">Zet een spier die achterblijft vooraan. Houd dezelfde oefeningen lang aan, dan kun je vergelijken.</p>
       {p.days.map((d) => (
         <section key={d.id}>
           <div className="section-head"><h2>{d.name}</h2><button type="button" className="icon-button" aria-label={`Opties voor ${d.name}`} onClick={() => setDay(d.id)}><Icon name="meer" /></button></div>

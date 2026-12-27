@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { deleteWorkout, getData, saveExercise, saveWorkout, updateActive, useStore } from '../data/store'
 import { clock, dateKey, dateDay, load, num, plural, range, sameKg, setText, setsText } from '../domain/format'
+import { TipList } from './TipList'
 import { targetsOf } from '../domain/targets'
 import { adjust, remaining } from '../domain/timer'
 import type { Draft, Entry, Kind, RestTimer, Rir, Workout } from '../domain/types'
@@ -166,7 +167,7 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
       <div className="train-body">
         <div className="train-top">
         <div className="train-title">
-          <button type="button" className="thumb-button" aria-label={`Spieren bij ${exercise.name} bekijken`} onClick={() => setSheet('spieren')}><Thumb exercise={shown} /></button>
+          <button type="button" className="thumb-button" aria-label={`Spieren en uitvoering van ${exercise.name}`} onClick={() => setSheet('spieren')}><Thumb exercise={shown} /></button>
           <h1 ref={heading} tabIndex={-1}>{exercise.name}</h1>
           <button type="button" className="icon-button" aria-label="Opties voor deze oefening" onClick={() => setSheet('opties')}><Icon name="meer" /></button>
         </div>
@@ -250,6 +251,7 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
             <textarea rows={3} maxLength={500} value={entry.note} placeholder="Bijvoorbeeld: stoel op stand 4"
               onChange={(e) => { const note = e.target.value; void updateActive((w) => patchEntry(w, entry.id, { note })) }} />
           </label>
+          <button type="button" className="secondary" onClick={() => setSheet('spieren')}>Spieren en uitvoering</button>
           <button type="button" className="secondary" onClick={() => setSheet('timer')}>Rusttijd aanpassen</button>
           <button type="button" className="secondary" onClick={() => setSheet('vervangen')}>Oefening vervangen</button>
           {!entry.skipped && (
@@ -266,6 +268,7 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
       {sheet === 'spieren' && (
         <Sheet title={exercise.name} onClose={() => setSheet(null)}>
           <div className="field-panel"><Body targets={targetsOf(shown)} /><TargetText targets={targetsOf(shown)} /></div>
+          <TipList id={exercise.exerciseId} />
         </Sheet>
       )}
       {sheet === 'vervangen' && (
