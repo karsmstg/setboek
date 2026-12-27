@@ -23,7 +23,7 @@ export function makeEntry(exercise: Exercise, targetSets: number, range: Range):
   return {
     id: newId(),
     exercise: { exerciseId, name, muscle, size, kind, step },
-    targetSets, range: { ...range }, sets: [], draft: null, note: '', pain: false, skipped: false,
+    targetSets, range: { ...range }, sets: [], draft: null, planKg: null, note: '', pain: false, skipped: false,
   }
 }
 
@@ -78,7 +78,7 @@ export function sessionsFor(workouts: Workout[], exerciseId: string, kind: Kind)
 export const lastSession = (sessions: Session[]) => sessions.filter((s) => s.sets.length > 0).at(-1) ?? null
 
 /** Zet de waarden van de vorige keer klaar voor de volgende set. */
-export function nextDraft(entry: Entry, previous: Session | null, warmup = false): Draft {
+export function nextDraft(entry: Entry, previous: Session | null): Draft {
   const done = workSets(entry)
   const before = previous?.sets ?? []
   const match = before[Math.min(done.length, before.length - 1)]
@@ -88,9 +88,9 @@ export function nextDraft(entry: Entry, previous: Session | null, warmup = false
   const followsPlan = last === undefined || (lastBefore !== undefined && sameKg(last.kg, lastBefore.kg))
   return {
     id: newId(),
-    kg: (followsPlan ? match?.kg : last?.kg) ?? last?.kg ?? 0,
+    kg: (last === undefined ? entry.planKg : null) ?? (followsPlan ? match?.kg : last?.kg) ?? last?.kg ?? 0,
     reps: (followsPlan ? match?.reps : last?.reps) ?? last?.reps ?? entry.range.min,
-    warmup, rir: null, poorForm: false,
+    warmup: false, rir: null, poorForm: false,
   }
 }
 

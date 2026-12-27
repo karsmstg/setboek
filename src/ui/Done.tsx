@@ -1,0 +1,52 @@
+import { useStore } from '../data/store'
+import { advise } from '../domain/advice'
+import { dateKey, load, num, plural } from '../domain/format'
+import { records } from '../domain/progress'
+import { sessionsFor, workSets } from '../domain/workout'
+import { AdviceNote } from './AdviceNote'
+import { go } from './device'
+import { Page } from './kit'
+
+export function Done({ id }: { id: string }) {
+  const { data } = useStore()
+  const w = data.workouts.find((x) => x.id === id)
+  if (!w || w.finishedAt === null) return <Page title="Deze training is er niet meer"><button type="button" className="primary" onClick={() => go('')}>Naar het begin</button></Page>
+  const sets = w.entries.reduce((n, e) => n + workSets(e).length, 0)
+  const seen = new Set<string>()
+  const list = w.entries.filter((e) => {
+    const key = e.exercise.exerciseId
+    if (seen.has(key) || (workSets(e).length === 0 && !e.pain)) return false
+    return seen.add(key)
+  })
+  return (
+    <Page title="Training bewaard">
+      <p className="lead">{w.name}: {plural(sets, 'werkset', 'werksets')} in {plural(Math.max(1, Math.round((w.finishedAt - w.startedAt) / 60_000)), 'minuut', 'minuten')}.</p>
+      {list.length > 0 && (
+        <section>
+          <h2>Volgende keer</h2>
+          <ul className="rows">
+            {list.map((e) => {
+              const { exerciseId, kind, name, step } = e.exercise
+              const own = data.exercises.find((x) => x.id === exerciseId)
+              const sessions = sessionsFor(data.workouts, exerciseId, kind)
+              const before = records(sessions.filter((s) => s.startedAt < w.startedAt), kind)
+              const now = records(sessions, kind)
+              const heavier = before.heaviest && now.heaviest?.workoutId === w.id && now.heaviest.kg !== before.heaviest.kg
+              const stronger = before.best && now.best?.workoutId === w.id
+              return (
+                <li key={e.id} className="next-time">
+                  <h3>{name}</h3>
+                  {heavier && <p>Nieuw record: {load(now.heaviest!.kg, kind)} × {now.heaviest!.reps}</p>}
+                  {!heavier && stronger && <p>Nieuw geschat maximum: {num(now.best!.value, 1)} kg</p>}
+                  <AdviceNote advice={advise({ sessions, kind, step: own?.step ?? step, today: dateKey(Date.now()), range: e.range })} />
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+      <button type="button" className="primary" onClick={() => go('', true)}>Klaar</button>
+      <button type="button" className="secondary" onClick={() => go(`geschiedenis/${w.id}`)}>Training bekijken of verbeteren</button>
+    </Page>
+  )
+}

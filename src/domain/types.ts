@@ -71,6 +71,8 @@ export interface Entry {
   range: Range
   sets: WorkoutSet[]
   draft: Draft | null
+  /** Het werkgewicht dat klaarstond toen je begon met opwarmen. */
+  planKg?: number | null
   note: string
   pain: boolean
   skipped: boolean

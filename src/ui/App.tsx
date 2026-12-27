@@ -1,17 +1,26 @@
 import { useEffect } from 'react'
 import { activeWorkout, flush, useStore } from '../data/store'
 import { applyUpdate, go, useRoute, useUpdate } from './device'
+import { Done } from './Done'
+import { History, WorkoutDetail } from './History'
 import { Home } from './Home'
 import { Icon, type IconName } from './kit'
+import { ExerciseEditor, Exercises, ProgramEditor, Programs } from './Programs'
+import { ExerciseProgress, Progress, Weight } from './Progress'
+import { Settings } from './Settings'
 import { Train } from './Train'
 
 const TABS: [string, string, IconName][] = [
   ['', 'Trainen', 'trainen'],
+  ['voortgang', 'Voortgang', 'voortgang'],
+  ['geschiedenis', 'Geschiedenis', 'geschiedenis'],
+  ['schemas', 'Schema’s', 'schemas'],
+  ['meer', 'Meer', 'opties'],
 ]
 
 export function App() {
   const { status, error, saveError, temporary, data } = useStore()
-  const [screen = ''] = useRoute()
+  const [screen = '', id] = useRoute()
   const update = useUpdate()
   const { theme } = data.settings
 
@@ -20,7 +29,7 @@ export function App() {
     if (theme === 'auto') delete root.dataset.theme
     else root.dataset.theme = theme
   }, [theme])
-  useEffect(() => { scrollTo(0, 0) }, [screen])
+  useEffect(() => { scrollTo(0, 0) }, [screen, id])
 
   if (status === 'laden') return null
   if (status === 'fout') {
@@ -34,6 +43,22 @@ export function App() {
     )
   }
 
+  const tab = { oefeningen: 'schemas', gewicht: 'voortgang', klaar: '' }[screen] ?? screen
+  const view = () => {
+    switch (screen) {
+      case 'klaar': return <Done id={id ?? ''} />
+      case 'voortgang': {
+        const exercise = data.exercises.find((e) => e.id === id)
+        return exercise ? <ExerciseProgress key={id} exercise={exercise} /> : <Progress />
+      }
+      case 'gewicht': return <Weight />
+      case 'geschiedenis': return id ? <WorkoutDetail key={id} id={id} /> : <History />
+      case 'schemas': return id ? <ProgramEditor key={id} id={id} /> : <Programs />
+      case 'oefeningen': return id ? <ExerciseEditor key={id} id={id} /> : <Exercises />
+      case 'meer': return <Settings />
+      default: return <Home />
+    }
+  }
   const training = screen === 'training' && activeWorkout(data)
   return (
     <div className={training ? 'app training' : 'app'}>
@@ -50,11 +75,11 @@ export function App() {
           <button type="button" onClick={applyUpdate}>Vernieuwen</button>
         </div>
       )}
-      {training ? <Train workout={training} /> : <Home />}
-      {!training && TABS.length > 1 && (
+      {training ? <Train workout={training} /> : view()}
+      {!training && (
         <nav aria-label="Hoofdmenu">
           {TABS.map(([path, label, icon]) => (
-            <button key={path} type="button" aria-current={screen === path ? 'page' : undefined} onClick={() => go(path)}>
+            <button key={path} type="button" aria-current={tab === path ? 'page' : undefined} onClick={() => go(path)}>
               <Icon name={icon} />{label}
             </button>
           ))}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { activeWorkout, getData, saveSettings, saveWorkout, useStore } from '../data/store'
+import { backupDue } from '../domain/backup'
 import { ago, dateKey, plural } from '../domain/format'
 import type { Program, ProgramDay } from '../domain/types'
 import { isDone, nextDay, startWorkout } from '../domain/workout'
@@ -53,9 +54,16 @@ export function Home() {
   const names = new Map(exercises.filter((e) => !e.archived).map((e) => [e.id, e.name]))
   const list = (d: ProgramDay) => d.items.map((i) => names.get(i.exerciseId)).filter(Boolean)
   const next = nextDay(program.days, program.id, workouts)
+  const due = backupDue(data, Date.now())
   const last = workouts.findLast((w) => w.finishedAt !== null)
   return (
     <Page title={next ? next.name : program.name}>
+      {!next && (
+        <section>
+          <p>Dit schema heeft nog geen trainingen.</p>
+          <button type="button" className="primary" onClick={() => go(`schemas/${program.id}`)}>Schema invullen</button>
+        </section>
+      )}
       {next && (
         <section>
           <p className="muted">{last ? `Volgende training. Laatst getraind: ${ago(last.date, dateKey(Date.now()))}.` : 'Je eerste training van dit schema.'}</p>
@@ -77,6 +85,12 @@ export function Home() {
         </ul>
         <button type="button" className="secondary" onClick={() => setChoosing(true)}>Ander schema kiezen</button>
       </section>
+      {due !== null && (
+        <section>
+          <p className="muted">{settings.lastBackupAt ? `Je laatste back-up is ${due} dagen oud.` : 'Je hebt nog geen back-up van je trainingen.'}</p>
+          <button type="button" className="secondary" onClick={() => go('meer')}>Naar back-up</button>
+        </section>
+      )}
     </Page>
   )
 }

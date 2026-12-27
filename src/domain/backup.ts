@@ -67,7 +67,7 @@ const entry = object<Entry>({
   exercise: object<Entry['exercise']>({ exerciseId: id, name: text(80, 1), muscle, size, kind, step }),
   targetSets: number(1, 20, true), range,
   sets: unique(list(object<WorkoutSet>({ ...draftFields, doneAt: time }), 200)),
-  draft: maybe(object<Draft>(draftFields)), note: text(500), pain: bool, skipped: bool,
+  draft: maybe(object<Draft>(draftFields)), planKg: (v, p) => (v === undefined ? null : maybe(kg)(v, p)), note: text(500), pain: bool, skipped: bool,
 })
 const workout = object<Workout>({
   id, name: text(80, 1), programId: maybe(id), dayId: maybe(id), date, startedAt: time, finishedAt: maybe(time),

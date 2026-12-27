@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { deleteWorkout, getData, saveExercise, saveWorkout, updateActive, useStore } from '../data/store'
-import { clock, dateShort, plural, setText, setsText } from '../domain/format'
+import { clock, dateKey, dateShort, load, num, plural, range, sameKg, setText, setsText } from '../domain/format'
 import { adjust, remaining } from '../domain/timer'
-import type { Draft, Entry, RestTimer, Rir, Workout } from '../domain/types'
+import type { Draft, Entry, Kind, RestTimer, Rir, Workout } from '../domain/types'
 import {
   canSave, completeSet, effectiveRange, finishWorkout, isDone, lastSession, makeEntry, MAX_KG, MAX_REPS, nextDraft, nextOpen,
   patchEntry, removeSet, replaceEntry, sessionsFor, updateSet, workSets,
 } from '../domain/workout'
+import { advise, warmupPlan } from '../domain/advice'
 import { DEFAULT_REST } from '../domain/catalog'
 import { canKeepAwake, go, signal, unlockSound, useNow, useWakeLock } from './device'
 import { ExercisePicker } from './ExercisePicker'
+import { AdviceNote } from './AdviceNote'
 import { Bar, Choice, Confirm, Icon, Sheet, Stepper, Toggle } from './kit'
 import { KG_LABEL, SetEditor } from './SetEditor'
 
@@ -108,15 +110,34 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
 
   const sessions = useMemo(() => sessionsFor(data.workouts, exercise.exerciseId, exercise.kind), [data.workouts, exercise.exerciseId, exercise.kind])
   const previous = lastSession(sessions)
-  const fresh = useMemo(() => nextDraft(entry, previous), [entry.sets, previous])
+  const own = data.exercises.find((e) => e.id === exercise.exerciseId)
+  const step = own?.step ?? exercise.step
+  const warmups = entry.sets.filter((s) => s.warmup).length
+  const fresh = useMemo(() => {
+    const d = nextDraft(entry, previous)
+    // Na de eerste opwarmset staat de tweede klaar, daarna de werksets.
+    const w = warmups > 0 && warmups === entry.sets.length ? warmupPlan(d.kg, step, exercise.kind)[warmups] : undefined
+    return w ? { ...d, warmup: true, kg: w.kg, reps: w.reps.max } : d
+  }, [entry.sets, entry.planKg, previous, step])
   const draft = entry.draft ?? fresh
+  const advice = advise({ sessions, range: entry.range, step, kind: exercise.kind, today: dateKey(Date.now()), painNow: entry.pain })
   const done = workSets(entry).length
   const finished = isDone(entry) && !extra
   const next = nextOpen(workout, entry.id)
-  const own = data.exercises.find((e) => e.id === exercise.exerciseId)
   const restSec = own?.restSec ?? DEFAULT_REST[exercise.size]
 
   const change = (c: Partial<Draft>) => void updateActive((w) => patchEntry(w, entry.id, { draft: { ...draft, ...c } }))
+  const toggleWarmup = (warmup: boolean) => {
+    if (!warmup) {
+      void updateActive((w) => patchEntry(w, entry.id, { draft: { ...nextDraft(entry, previous), id: draft.id } }))
+      return
+    }
+    const planKg = draft.kg > 0 ? draft.kg : null
+    const plan = warmupPlan(draft.kg, step, exercise.kind)[warmups]
+    void updateActive((w) => patchEntry(w, entry.id, {
+      planKg, draft: { ...draft, warmup, rir: null, poorForm: false, ...(plan ? { kg: plan.kg, reps: plan.reps.max } : {}) },
+    }))
+  }
   const save = () => {
     const now = performance.now()
     if (now - lastTap.current < DOUBLE_TAP_MS) return
@@ -148,6 +169,13 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
           {previous?.note && <span>Notitie: {previous.note}</span>}
         </p>
 
+        {entry.pain || !draft.warmup || finished
+          ? (
+            <AdviceNote advice={advice} action={advice.kg !== null && !finished && done === 0 && !sameKg(advice.kg, draft.kg)
+              ? { label: `Gebruik ${num(advice.kg)} kg`, run: () => change({ kg: advice.kg!, reps: entry.range.min }) } : undefined} />
+          )
+          : <WarmupNote kg={entry.planKg ?? 0} step={step} kind={exercise.kind} index={warmups} />}
+
         {entry.sets.length > 0 && (
           <ul className="sets" aria-label="Sets van vandaag">
             {entry.sets.map((s) => (
@@ -164,10 +192,10 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
           <section className="current" aria-label="Huidige set">
             <div className="current-head">
               <h2>{draft.warmup ? 'Opwarmset' : `Set ${done + 1}${done < entry.targetSets ? ` van ${entry.targetSets}` : ''}`}</h2>
-              <Toggle label="Opwarmset" on={draft.warmup} onChange={(warmup) => change({ warmup })} />
+              <Toggle label="Opwarmset" on={draft.warmup} onChange={toggleWarmup} />
             </div>
             {exercise.kind !== 'lichaam' && (
-              <Stepper big label={KG_LABEL[exercise.kind]} unit="kg" decimals value={draft.kg} step={own?.step ?? exercise.step} max={MAX_KG} onChange={(kg) => change({ kg })} />
+              <Stepper big label={KG_LABEL[exercise.kind]} unit="kg" decimals value={draft.kg} step={step} max={MAX_KG} onChange={(kg) => change({ kg })} />
             )}
             <Stepper big label="Herhalingen" value={draft.reps} step={1} min={1} max={MAX_REPS} onChange={(reps) => change({ reps })} />
             {!draft.warmup && (
@@ -245,6 +273,20 @@ function Current({ workout, entry, onFinish }: { workout: Workout; entry: Entry;
           onDelete={() => { void updateActive((w) => removeSet(w, entry.id, edited.id)); setEditing(null) }} />
       )}
     </>
+  )
+}
+
+function WarmupNote({ kg, step, kind, index }: { kg: number; step: number; kind: Kind; index: number }) {
+  const plan = warmupPlan(kg, step, kind)
+  const now = plan[index]
+  return (
+    <p className="advice">
+      {now
+        ? <><strong>Warm op met {load(now.kg, kind)}, {range(now.reps)} keer</strong><span>Dat is {now.percent} van {load(kg, kind)}.</span></>
+        : plan.length > 0
+          ? <><strong>Je bent opgewarmd</strong><span>Zet Opwarmset uit voor je eerste werkset.</span></>
+          : <><strong>Geen opwarmvoorstel</strong><span>{kind === 'gewicht' ? 'Vul eerst je werkgewicht in. Bij een heel licht gewicht is er geen passende stap.' : 'Doe een paar makkelijke herhalingen vooraf.'}</span></>}
+    </p>
   )
 }
 
