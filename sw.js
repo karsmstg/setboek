@@ -1,7 +1,7 @@
 // Bewaart alleen app-bestanden. Trainingen staan in IndexedDB en worden hier nooit aangeraakt.
 const PREFIX = 'setboek-app-'
-const CACHE = PREFIX + 'e71b224e576e'
-const FILES = ["assets/cijfers-_W4WZ2RR.woff2","assets/index-DarPtZJp.css","assets/index-Dzfxn5cA.js","assets/tekst-400-szvvFNgt.woff2","assets/tekst-600-DFH1XzM5.woff2","icoon-180.png","icoon-192.png","icoon-512.png","icoon.svg","index.html","licenties.txt","manifest.webmanifest"]
+const CACHE = PREFIX + '55ca9ceec8b7'
+const FILES = ["assets/cijfers-_W4WZ2RR.woff2","assets/index-CmT4GJLU.css","assets/index-DMWd-prx.js","assets/tekst-400-szvvFNgt.woff2","assets/tekst-600-DFH1XzM5.woff2","icoon-180.png","icoon-192.png","icoon-512.png","icoon.svg","index.html","licenties.txt","manifest.webmanifest"]
 
 self.addEventListener('install', (event) => {
   // cache: 'reload' voorkomt dat een oude kopie uit de browsercache in een nieuwe versie belandt
