@@ -89,6 +89,8 @@ channel?.addEventListener('message', async () => {
 /** Schrijft alles wat klaarstaat, in volgorde. Mislukt het, dan blijft het klaarstaan. */
 export function flush(): Promise<void> {
   if (!db) { pending = []; return Promise.resolve() }
+  // Zonder werk niet starten: dan zou `busy` na afloop blijven staan en schrijft niets meer.
+  if (!busy && pending.length === 0) return Promise.resolve()
   busy ??= (async () => {
     try {
       while (pending.length > 0) {
