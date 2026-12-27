@@ -1,4 +1,4 @@
-import type { Exercise, Kind, Muscle, Program, Size } from './types'
+import type { AppData, Exercise, Kind, Muscle, Program, ProgramItem, Size } from './types'
 
 export const DEFAULT_REST = { klein: 120, groot: 180 } as const
 
@@ -24,34 +24,31 @@ export const CATALOG: readonly Exercise[] = [
   ex('incline-curl', 'Incline curl', 'Biceps', 'klein', 1),
   ex('hammer-curl', 'Hammer curl', 'Biceps', 'klein', 1),
   ex('leg-extension', 'Leg extension', 'Bovenbenen voor', 'klein'),
-  ex('hack-squat', 'Hack squat', 'Bovenbenen voor', 'groot', 5),
-  ex('leg-press', 'Leg press', 'Bovenbenen voor', 'groot', 5),
+  ex('hack-squat', 'Hack squat', 'Bovenbenen voor', 'groot'),
+  ex('leg-press', 'Leg press', 'Bovenbenen voor', 'groot'),
   ex('seated-leg-curl', 'Seated leg curl', 'Bovenbenen achter', 'klein'),
   ex('stiff-leg-deadlift', 'Stiff-leg deadlift', 'Bovenbenen achter', 'groot'),
-  ex('hip-thrust', 'Hip thrust', 'Billen', 'groot', 5),
+  ex('hip-thrust', 'Hip thrust', 'Billen', 'groot'),
   ex('adductor', 'Adductor', 'Binnenkant bovenbeen', 'klein'),
   ex('kuitheffen', 'Kuitheffen', 'Kuiten', 'klein'),
   ex('crunch', 'Crunch met gewicht', 'Buik', 'klein'),
 ]
 
+const items = (dayId: string, list: string) =>
+  list.split(' ').map((exerciseId) => ({ id: `${dayId}-${exerciseId}`, exerciseId, sets: 2, range: null }))
+
 const program = (id: string, order: number, name: string, note: string, days: [string, string][]): Program => ({
   id, order, name, note, archived: false,
-  days: days.map(([dayName, list], d) => ({
-    id: `${id}-${d + 1}`,
-    name: dayName,
-    items: list.split(' ').map((exerciseId) => ({
-      id: `${id}-${d + 1}-${exerciseId}`, exerciseId, sets: 2, range: null,
-    })),
-  })),
+  days: days.map(([dayName, list], d) => ({ id: `${id}-${d + 1}`, name: dayName, items: items(`${id}-${d + 1}`, list) })),
 })
 
 export const PROGRAMS: readonly Program[] = [
   program('heel-2', 1, '2 dagen hele lichaam', 'Laat minstens twee dagen rust tussen de trainingen.', [
-    ['Hele lichaam A', 'leg-press seated-leg-curl chest-press brede-row shoulder-press triceps-pushdown preacher-curl kuitheffen crunch'],
-    ['Hele lichaam B', 'hack-squat stiff-leg-deadlift incline-press lat-pulldown lateral-raise overhead-triceps incline-curl kuitheffen crunch'],
+    ['Hele lichaam A', 'leg-extension leg-press seated-leg-curl chest-press brede-row shoulder-press triceps-pushdown preacher-curl kuitheffen crunch'],
+    ['Hele lichaam B', 'hack-squat stiff-leg-deadlift incline-press lat-pulldown smalle-row lateral-raise overhead-triceps incline-curl kuitheffen crunch'],
   ]),
   program('heel-3', 2, '3 dagen hele lichaam', 'Train om de dag, bijvoorbeeld maandag, woensdag en vrijdag.', [
-    ['Hele lichaam A', 'hack-squat chest-press lat-pulldown lateral-raise triceps-pushdown kuitheffen crunch'],
+    ['Hele lichaam A', 'leg-extension hack-squat chest-press lat-pulldown lateral-raise triceps-pushdown kuitheffen crunch'],
     ['Hele lichaam B', 'seated-leg-curl incline-press brede-row shoulder-press preacher-curl hip-thrust kuitheffen'],
     ['Hele lichaam C', 'leg-press stiff-leg-deadlift pec-deck smalle-row overhead-triceps hammer-curl crunch'],
   ]),
@@ -59,7 +56,7 @@ export const PROGRAMS: readonly Program[] = [
     ['Boven A', 'chest-press brede-row shoulder-press lat-pulldown triceps-pushdown preacher-curl'],
     ['Onder A', 'hack-squat seated-leg-curl hip-thrust adductor kuitheffen crunch'],
     ['Boven B', 'incline-press smalle-row pec-deck lateral-raise overhead-triceps hammer-curl'],
-    ['Onder B', 'leg-press stiff-leg-deadlift leg-extension adductor kuitheffen crunch'],
+    ['Onder B', 'leg-extension leg-press stiff-leg-deadlift adductor kuitheffen crunch'],
   ]),
   program('split-5', 4, '5 dagen duwen, trekken, benen, boven, onder', 'Duwen, trekken, benen, rust, boven, onder, rust.', [
     ['Duwen', 'chest-press incline-press shoulder-press lateral-raise triceps-pushdown'],
@@ -69,3 +66,41 @@ export const PROGRAMS: readonly Program[] = [
     ['Onder', 'leg-press seated-leg-curl hip-thrust adductor kuitheffen crunch'],
   ]),
 ]
+
+/** Hoog dit op als meegeleverde schema's of oefeningen wijzigen, en breid `upgradeCatalog` uit. */
+export const CATALOG_VERSION = 2
+
+/** Zoals deze dagen en gewichtsstappen in versie 1 waren. */
+const OLD_DAYS: Record<string, string> = {
+  'heel-2-1': 'leg-press seated-leg-curl chest-press brede-row shoulder-press triceps-pushdown preacher-curl kuitheffen crunch',
+  'heel-2-2': 'hack-squat stiff-leg-deadlift incline-press lat-pulldown lateral-raise overhead-triceps incline-curl kuitheffen crunch',
+  'heel-3-1': 'hack-squat chest-press lat-pulldown lateral-raise triceps-pushdown kuitheffen crunch',
+  'boven-onder-4-4': 'leg-press stiff-leg-deadlift leg-extension adductor kuitheffen crunch',
+}
+const OLD_STEP_5 = ['hack-squat', 'leg-press', 'hip-thrust']
+
+/**
+ * Werkt meegeleverde schema's bij op een telefoon die de app al had. Een dag die je zelf hebt
+ * gewijzigd, blijft precies zoals hij is. Trainingen worden nooit aangeraakt.
+ */
+export function upgradeCatalog(data: AppData): AppData {
+  if (data.settings.catalog >= CATALOG_VERSION) return data
+  const days = new Map(PROGRAMS.flatMap((p) => p.days.map((d) => [d.id, d] as const)))
+  const known = new Set(data.exercises.map((e) => e.id))
+  const same = (a: ProgramItem[], b: ProgramItem[]) =>
+    a.length === b.length && a.every((x, i) => x.exerciseId === b[i]!.exerciseId && x.sets === b[i]!.sets && x.range === null)
+  return {
+    ...data,
+    exercises: data.exercises.map((e) => (OLD_STEP_5.includes(e.id) && e.step === 5 ? { ...e, step: 2.5 } : e)),
+    programs: data.programs.map((p) => ({
+      ...p,
+      days: p.days.map((d) => {
+        const old = OLD_DAYS[d.id]
+        const next = days.get(d.id)
+        if (!old || !next || !same(d.items, items(d.id, old)) || !next.items.every((i) => known.has(i.exerciseId))) return d
+        return { ...d, items: structuredClone(next.items) }
+      }),
+    })),
+    settings: { ...data.settings, catalog: CATALOG_VERSION },
+  }
+}

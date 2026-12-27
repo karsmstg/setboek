@@ -2,6 +2,7 @@
 
 Ideeën die niet in de eerste versie zitten.
 
+- Eigen tips schrijven bij oefeningen die je zelf maakt.
 - Een vrouwelijk lichaam als keuze bij de spierkaart.
 - Werksets per spier ook laten meetellen voor hulpspieren, zoals triceps bij chest press.
 - Een schema of trainingsdag kopiëren.

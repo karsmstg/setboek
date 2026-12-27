@@ -107,6 +107,8 @@ export interface Settings {
   theme: 'auto' | 'licht' | 'donker'
   trackBodyWeight: boolean
   lastBackupAt: number | null
+  /** Versie van de meegeleverde schema's waar deze gegevens bij horen. */
+  catalog: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -116,6 +118,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   trackBodyWeight: false,
   lastBackupAt: null,
+  catalog: 2,
 }
 
 export interface AppData {

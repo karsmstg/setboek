@@ -83,6 +83,8 @@ const workout = object<Workout>({
 const settings = object<Settings>({
   activeProgramId: maybe(id), beginner: bool, sound: bool, theme: oneOf(['auto', 'licht', 'donker'] as const),
   trackBodyWeight: bool, lastBackupAt: maybe(time),
+  // Oude back-ups hebben dit veld niet en horen bij versie 1.
+  catalog: (v, p) => (v === undefined ? 1 : number(1, 1e6, true)(v, p)),
 })
 const appData = object<AppData>({
   exercises: unique(list(exercise, 5000)), programs: unique(list(program, 1000)), workouts: unique(list(workout, 50_000)),

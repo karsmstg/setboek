@@ -119,6 +119,8 @@ await check('per oefening zie je op het lichaam welke spieren je traint', async 
   await page.goto(`${web.url}#/oefening/lat-pulldown`)
   await page.getByText('Brede rugspier', { exact: true }).waitFor()
   assert(await shown('hoofd') === 'lat' && await shown('hulp') === 'biceps,bovenrug,onderarm', `${await shown('hoofd')} / ${await shown('hulp')}`)
+  await page.getByRole('heading', { name: 'Zo voer je hem goed uit' }).waitFor()
+  await page.getByText(/Je hangt ver achterover/).waitFor()
   await button(page, 'Terug').tap()
   await page.waitForFunction(() => location.hash === '#/')
 })

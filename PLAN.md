@@ -52,8 +52,13 @@ Elke regel is een controle die kan mislukken.
   de tweede en derde niet beter waren dan de eerste. Beter is meer herhalingen, dezelfde
   herhalingen met een nettere uitvoering, of dezelfde herhalingen met meer over.
 - Een vervolgstap (2 over, dan 1 set minder) komt na minstens 21 dagen én 3 trainingen.
-- *Ongeveer 10% minder* gaat in hele gewichtsstappen vanaf het gebruikte gewicht, met
-  minstens één stap. Zo komt er altijd een gewicht uit dat op dat apparaat bestaat.
+- *Ongeveer 10% minder* is 10 tot 15%, zoals in het fitnessdocument, in hele gewichtsstappen.
+  Past dat niet, dan de stap die het dichtst bij 10% ligt.
+- *Ver boven het bereik*: de eerste werkset zit 3 of meer herhalingen boven het bereik, met
+  goede uitvoering en geen set eronder. Dan volgt direct een verhoging.
+- De regels voor de schema's staan als controle in `tests/document.test.ts`.
+- Nieuwe meegeleverde schema's komen ook op bestaande telefoons (`upgradeCatalog`), behalve
+  bij dagen die zelf zijn gewijzigd.
 - Ontbrekende werksets of onbekende herhalingen over: geen verhoging of verlaging, en de
   app zegt wat er ontbreekt.
 - Geschat maximum: formule van Epley, alleen bij oefeningen met gewicht. Bij extra gewicht

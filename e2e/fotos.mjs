@@ -81,7 +81,7 @@ async function run(colorScheme, width) {
     const [toggle, foot] = [await page.getByRole('switch', { name: 'Pijn' }).boundingBox(), await page.locator('.train-foot').boundingBox()]
     assert(toggle.y + toggle.height <= foot.y + 1, `Pijn eindigt op ${toggle.y + toggle.height}, voet begint op ${foot.y}`)
   })
-  await button(page, 'Spieren bij Chest press bekijken').tap()
+  await button(page, 'Spieren en uitvoering van Chest press').tap()
   await shot('trainen-spieren')
   await button(page, 'Sluiten').tap()
   await page.waitForTimeout(250)

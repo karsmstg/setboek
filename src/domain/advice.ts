@@ -64,8 +64,15 @@ export function findStall(sessions: Session[], kind: Kind): Stall {
   return { stage, since }
 }
 
-/** Ongeveer 10%, in hele stappen vanaf het gebruikte gewicht en minstens één stap. */
-export const tenPercent = (kg: number, step: number) => Math.max(1, Math.round((kg * 0.1) / step)) * step
+/** 10 tot 15% in hele gewichtsstappen. Past dat niet, dan de stap die het dichtst bij 10% ligt. */
+export function lowerBy(kg: number, step: number): number {
+  const tenth = kg * 0.1
+  const up = Math.ceil(round2(tenth / step)) * step
+  return up > 0 && up <= tenth * 1.5 + 1e-9 ? up : Math.max(1, Math.round(tenth / step)) * step
+}
+
+/** Zoveel herhalingen boven het bereik is ver erboven: dan is het gewicht duidelijk te licht. */
+const FAR_ABOVE = 3
 
 export function advise({ sessions, range, step, kind, today, painNow = false }: {
   /** Oudste eerst, alleen afgeronde trainingen. */
@@ -97,25 +104,26 @@ export function advise({ sessions, range, step, kind, today, painNow = false }: 
     const missed = `Je eerste set was ${first.reps}, onder je bereik van ${rangeText(range)}`
     if (first.rir === null) return same(`${missed}. Vul in hoeveel je nog had gekund, dan kan ik zeggen of het gewicht omlaag moet.`)
     if (first.rir > 0) return same(`${missed}, maar je had nog herhalingen over. Probeer er minstens ${range.min}.`)
-    const change = tenPercent(first.kg, step)
+    const change = lowerBy(first.kg, step)
     const lower = round2(kind === 'hulp' ? first.kg + change : first.kg - change)
     if (kind === 'lichaam' || lower < 0 || (kind === 'gewicht' && lower === 0)) {
       return same(`${missed}, en je kon niet meer. Lager kan hier niet. Kies een lichtere oefening.`)
     }
     return {
       type: 'minder', kg: lower, title: `Probeer ${load(lower, kind)}`,
-      reason: `${missed}, en je kon niet meer. Dit is ongeveer 10% ${kind === 'hulp' ? 'meer hulp' : 'lichter'}.`,
+      reason: `${missed}, en je kon niet meer. Dit is ${first.kg > 0 ? `${num((change / first.kg) * 100, 0)}% ` : ''}${kind === 'hulp' ? 'meer hulp' : 'lichter'}.`,
     }
   }
 
   const bad = last.sets.filter((s) => s.poorForm).length
   if (bad > 0) return same(`De uitvoering was bij ${plural(bad, 'set', 'sets')} minder goed. Maak eerst alle sets netjes.`)
 
-  if (last.sets.every((s) => s.reps >= range.max)) {
-    if (last.sets.length < last.targetSets) {
+  const far = first.reps >= range.max + FAR_ABOVE && last.sets.every((s) => s.reps >= range.min)
+  if (far || last.sets.every((s) => s.reps >= range.max)) {
+    if (!far && last.sets.length < last.targetSets) {
       return same(`Je haalde ${range.max} of meer, maar deed ${last.sets.length} van ${plural(last.targetSets, 'set', 'sets')}. Doe eerst alle sets.`)
     }
-    const why = `Je haalde in alle sets ${range.max} of meer.`
+    const why = far ? `Je eerste set was ${first.reps}, ver boven je bereik van ${rangeText(range)}.` : `Je haalde in alle sets ${range.max} of meer.`
     if (kind === 'lichaam') return same(`${why} Kies een zwaardere oefening, of doe er een herhaling bij.`, 'Klaar voor een zwaardere oefening')
     if (kind === 'hulp' && kg === 0) return same(`${why} Je hebt geen hulp meer nodig. Kies een oefening met extra gewicht.`, 'Klaar voor een zwaardere oefening')
     const more = kind === 'hulp' ? Math.max(0, round2(kg - step)) : round2(kg + step)

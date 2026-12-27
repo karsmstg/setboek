@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advise, findStall, PAIN_TEXT, warmupPlan } from '../src/domain/advice'
+import { advise, findStall, lowerBy, PAIN_TEXT, warmupPlan } from '../src/domain/advice'
 import { addDays } from '../src/domain/format'
 import type { Kind } from '../src/domain/types'
 import { sessionsFor, type Session } from '../src/domain/workout'
@@ -43,9 +43,29 @@ describe('verhogen', () => {
   })
 })
 
+describe('ver boven het bereik', () => {
+  it('verhoogt direct, ook als de tweede set er niet boven zat', () => {
+    const a = ask([session(D, [set(80, 12), set(80, 8)])])
+    expect(a).toMatchObject({ type: 'meer', kg: 82.5 })
+    expect(a.reason).toContain('ver boven')
+  })
+  it('niet bij net erboven, slechte uitvoering of een set onder het bereik', () => {
+    expect(ask([session(D, [set(80, 11), set(80, 8)])]).kg).toBeNull()
+    expect(ask([session(D, [set(80, 12, { poorForm: true }), set(80, 8)])]).kg).toBeNull()
+    expect(ask([session(D, [set(80, 12), set(80, 4)])]).kg).toBeNull()
+  })
+})
+
 describe('verlagen', () => {
-  it('stelt ongeveer 10% minder voor bij een eerste set onder het bereik met 0 over', () => {
-    expect(ask([session(D, [set(82.5, 4, { rir: 0 }), set(82.5, 3, { rir: 0 })])])).toMatchObject({ type: 'minder', kg: 75 })
+  it('zit tussen 10 en 15% zodra dat met de gewichtsstap kan', () => {
+    for (let kg = 5; kg <= 200; kg += 2.5) {
+      const part = lowerBy(kg, 2.5) / kg
+      const possible = Array.from({ length: 20 }, (_, i) => ((i + 1) * 2.5) / kg).some((p) => p >= 0.1 && p <= 0.15)
+      if (possible) { expect(part, `${kg} kg`).toBeGreaterThanOrEqual(0.1 - 1e-9); expect(part, `${kg} kg`).toBeLessThanOrEqual(0.15 + 1e-9) }
+    }
+  })
+  it('stelt 10 tot 15% minder voor bij een eerste set onder het bereik met 0 over', () => {
+    expect(ask([session(D, [set(82.5, 4, { rir: 0 }), set(82.5, 3, { rir: 0 })])])).toMatchObject({ type: 'minder', kg: 72.5 })
   })
   it('blijft op gewichten die bestaan', () => {
     expect(ask([session(D, [set(82.5, 4, { rir: 0 })])], { step: 5 }).kg).toBe(72.5)

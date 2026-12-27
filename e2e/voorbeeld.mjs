@@ -9,7 +9,7 @@ await check('los voorbeeld werkt als bestand en bewaart', async () => {
   await button(page, /2 dagen hele lichaam/).tap()
   await button(page, 'Start Hele lichaam A').tap()
   await page.reload()
-  await page.getByRole('heading', { name: 'Leg press' }).waitFor()
+  await page.getByRole('heading', { name: 'Leg extension' }).waitFor()
 })
 await check('los voorbeeld werkt in een afgeschermd venster en zegt dat niets blijft', async () => {
   const page = await (await browser.newContext(phone)).newPage()

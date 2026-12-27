@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { CATALOG, PROGRAMS } from '../domain/catalog'
+import { CATALOG, PROGRAMS, upgradeCatalog } from '../domain/catalog'
 import { DEFAULT_SETTINGS, type AppData, type BodyWeight, type Exercise, type Program, type Settings, type Workout } from '../domain/types'
 import { openDb, readAll, STORES, write, type Op } from './db'
 
@@ -51,7 +51,7 @@ async function load(database: IDBDatabase): Promise<AppData | null> {
     programs: (raw.programs as Program[]).sort((a, b) => a.order - b.order),
     workouts: (raw.workouts as Workout[]).sort((a, b) => a.startedAt - b.startedAt),
     bodyweights: (raw.bodyweights as BodyWeight[]).sort((a, b) => a.date.localeCompare(b.date)),
-    settings: { ...DEFAULT_SETTINGS, ...(settings.value as Partial<Settings>) },
+    settings: { ...DEFAULT_SETTINGS, catalog: 1, ...(settings.value as Partial<Settings>) },
   }
 }
 
@@ -71,6 +71,13 @@ export async function init() {
     if (!data) {
       data = firstData()
       await write(db, allOps(data))
+    }
+    const next = upgradeCatalog(data)
+    if (next !== data) {
+      try {
+        await write(db, allOps({ ...next, workouts: [], bodyweights: [] }))
+        data = next
+      } catch { /* Lukt bijwerken niet, dan werkt de app door met de schema's die er staan. */ }
     }
     set({ status: 'klaar', data })
   } catch (error) {
@@ -147,7 +154,8 @@ export const deleteBodyWeight = (id: string) =>
   commit({ bodyweights: state.data.bodyweights.filter((b) => b.id !== id) }, [{ store: 'bodyweights', delete: id }])
 
 /** Vervangt alles in één keer. Lukt dat niet, dan blijft alles zoals het was. */
-export async function replaceAll(data: AppData) {
+export async function replaceAll(given: AppData) {
+  const data = upgradeCatalog(given)
   await flush()
   if (db) {
     await write(db, [...STORES.map((store): Op => ({ store, clear: true })), ...allOps(data)])
