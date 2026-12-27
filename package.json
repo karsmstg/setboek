@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "voorbeeld": "node scripts/voorbeeld.mjs",
-    "e2e": "node e2e/route.mjs"
+    "e2e": "node e2e/route.mjs && node e2e/gegevens.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

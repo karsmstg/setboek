@@ -48,3 +48,34 @@ export const stored = (page, store) => page.evaluate((name) => new Promise((reso
     req.onsuccess = () => { open.result.close(); resolve(req.result) }
   }
 }), store)
+
+/** Een nieuw testprofiel met een pagina die alle browserfouten verzamelt. */
+export async function profile(browser, url, options = {}) {
+  const context = await browser.newContext({ ...phone, acceptDownloads: true, ...options })
+  context.setDefaultTimeout(5000)
+  const errors = []
+  const open = async (path = '') => {
+    const page = await context.newPage()
+    page.on('pageerror', (e) => errors.push(String(e)))
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    await page.goto(`${url}#/${path}`)
+    return page
+  }
+  return { context, errors, open }
+}
+export async function download(page, name) {
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, name).tap()])
+  return { name: file.suggestedFilename(), text: readFileSync(await file.path(), 'utf8') }
+}
+export const upload = (page, text) =>
+  page.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) })
+export async function restore(page, backup) {
+  await upload(page, typeof backup === 'string' ? backup : JSON.stringify(backup))
+  await button(page, 'Alles vervangen').tap()
+  await page.getByText(/^Hersteld:/).waitFor()
+}
+export const dump = async (page) => {
+  const out = {}
+  for (const s of ['exercises', 'programs', 'workouts', 'bodyweights', 'meta']) out[s] = await stored(page, s)
+  return out
+}
