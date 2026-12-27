@@ -1,7 +1,7 @@
 import { topKg } from './advice'
-import { addDays, round2, sameKg, weekStart } from './format'
-import { MUSCLES, type BodyWeight, type Kind, type Muscle, type Workout } from './types'
-import { workSets, type Session } from './workout'
+import { addDays, round2, sameKg } from './format'
+import type { BodyWeight, Kind } from './types'
+import type { Session } from './workout'
 
 export const MAX_E1RM_REPS = 12
 
@@ -50,16 +50,6 @@ export function series(sessions: Session[], kind: Kind, metric: Metric): Point[]
     const values = sets.map((s) => (kind === 'gewicht' ? e1rm(s.kg, s.reps) : null)).filter((v) => v !== null)
     return values.length > 0 ? [{ date, value: Math.max(...values) }] : []
   })
-}
-
-/** Werksets per spier in de week die op deze maandag begint. */
-export function weekSets(workouts: Workout[], monday: string): Record<Muscle, number> {
-  const out = Object.fromEntries(MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>
-  for (const w of workouts) {
-    if (weekStart(w.date) !== monday) continue
-    for (const e of w.entries) out[e.exercise.muscle] += workSets(e).length
-  }
-  return out
 }
 
 /** Gemiddelde over de 7 dagen tot en met deze datum. */

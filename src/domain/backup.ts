@@ -3,6 +3,7 @@ import {
   KINDS, MUSCLES, type AppData, type BodyWeight, type Draft, type Entry, type Exercise, type Program, type ProgramDay,
   type Range, type Rir, type Settings, type Workout, type WorkoutSet,
 } from './types'
+import { REGION_IDS } from './targets'
 import { MAX_KG, MAX_REPS } from './workout'
 
 export const FORMAT = 'setboek-backup'
@@ -31,10 +32,13 @@ const oneOf = <T>(options: readonly T[]): Reader<T> => (v, p) => (options.includ
 const maybe = <T>(r: Reader<T>): Reader<T | null> => (v, p) => (v === null ? null : r(v, p))
 const list = <T>(r: Reader<T>, max: number, min = 0): Reader<T[]> => (v, p) =>
   Array.isArray(v) && v.length >= min && v.length <= max ? v.map((x, i) => r(x, `${p}[${i + 1}]`)) : fail(p, 'geen geldige lijst')
-const object = <T>(fields: { [K in keyof T]: Reader<T[K]> }): Reader<T> => (v, p) => {
+const object = <T>(fields: { [K in keyof T]-?: Reader<T[K]> }): Reader<T> => (v, p) => {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return fail(p, 'geen geldig onderdeel')
   const out: Partial<T> = {}
-  for (const key of Object.keys(fields) as (keyof T & string)[]) out[key] = fields[key]((v as Record<string, unknown>)[key], `${p}.${key}`)
+  for (const key of Object.keys(fields) as (keyof T & string)[]) {
+    const value = fields[key]!((v as Record<string, unknown>)[key], `${p}.${key}`)
+    if (value !== undefined) out[key] = value
+  }
   return out as T
 }
 const unique = <T extends { id: string }>(r: Reader<T[]>): Reader<T[]> => (v, p) => {
@@ -55,6 +59,8 @@ const step = number(0.01, 100)
 
 const exercise = object<Exercise>({
   id, name: text(80, 1), muscle, size, kind, step, range: maybe(range), restSec: number(0, 3600, true), archived: bool,
+  // Bestaat pas sinds de spierkaart; oude back-ups hebben dit veld niet.
+  helps: (v, p) => (v === undefined ? undefined : list(oneOf(REGION_IDS), REGION_IDS.length)(v, p)),
 })
 const day = object<ProgramDay>({
   id, name: text(80, 1),

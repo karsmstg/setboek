@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { average7, e1rm, records, series, weekSets } from '../src/domain/progress'
+import { average7, e1rm, records, series } from '../src/domain/progress'
 import { sessionsFor, updateSet } from '../src/domain/workout'
 import { session, set, workout } from './hulp'
 
@@ -43,17 +43,6 @@ describe('records', () => {
 
 it('grafiek toont herhalingen bij de zwaarste set', () => {
   expect(series([session('2026-11-01', [set(80, 5), set(80, 7), set(60, 12)])], 'gewicht', 'herhalingen')[0]!.value).toBe(7)
-})
-
-it('werksets per week per spier, zonder opwarmsets', () => {
-  const list = [
-    workout('2026-12-21', 'chest-press', [set(40, 8, { warmup: true }), set(80, 8), set(80, 8)]),
-    workout('2026-12-27', 'pec-deck', [set(50, 8)]),
-    workout('2026-12-20', 'pec-deck', [set(50, 8)]),
-  ]
-  expect(weekSets(list, '2026-12-21').Borst).toBe(3)
-  expect(weekSets(list, '2026-12-14').Borst).toBe(1)
-  expect(weekSets(list, '2026-12-21').Rug).toBe(0)
 })
 
 it('lichaamsgewicht: gemiddelde over 7 dagen', () => {

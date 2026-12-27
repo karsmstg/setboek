@@ -1,3 +1,5 @@
+import type { Region } from './targets'
+
 export const MUSCLES = [
   'Borst', 'Rug', 'Schouders', 'Triceps', 'Biceps', 'Bovenbenen voor',
   'Bovenbenen achter', 'Billen', 'Binnenkant bovenbeen', 'Kuiten', 'Buik',
@@ -20,6 +22,8 @@ export interface Exercise {
   restSec: number
   step: number
   archived: boolean
+  /** Spieren die meehelpen. Ontbreekt dit, dan geldt de meegeleverde lijst. */
+  helps?: Region[]
 }
 
 export interface Range { min: number; max: number }
