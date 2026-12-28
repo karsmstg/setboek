@@ -1,6 +1,6 @@
 import { useStore } from '../data/store'
 import { advise } from '../domain/advice'
-import { dateKey, load, num, plural } from '../domain/format'
+import { dateKey, load, num, plural, setsText } from '../domain/format'
 import { records } from '../domain/progress'
 import { sessionsFor, workSets } from '../domain/workout'
 import { combine, targetsOf } from '../domain/targets'
@@ -21,14 +21,16 @@ export function Done({ id }: { id: string }) {
     return seen.add(key)
   })
   const trained = combine(list.map((e) => targetsOf(data.exercises.find((x) => x.id === e.exercise.exerciseId) ?? { id: e.exercise.exerciseId, muscle: e.exercise.muscle })))
+  // Tot de laatste set: vergat je af te ronden, dan telt die tijd niet mee.
+  const end = Math.max(w.startedAt, ...w.entries.flatMap((e) => e.sets.map((s) => s.doneAt)))
   return (
     <HeroPage title="Training bewaard" hero={<>
-      <Body targets={trained} />
-      <p>{w.name}: {plural(sets, 'werkset', 'werksets')} in {plural(Math.max(1, Math.round((w.finishedAt - w.startedAt) / 60_000)), 'minuut', 'minuten')}.</p>
+      <p>{w.name}: {plural(sets, 'werkset', 'werksets')} in {plural(Math.max(1, Math.round((end - w.startedAt) / 60_000)), 'minuut', 'minuten')}.</p>
+      <div className="small-body"><Body targets={trained} /></div>
     </>}>
       {list.length > 0 && (
         <section>
-          <h2>Volgende keer</h2>
+          <h2>Vandaag en volgende keer</h2>
           <ul className="rows">
             {list.map((e) => {
               const { exerciseId, kind, name, step } = e.exercise
@@ -41,9 +43,10 @@ export function Done({ id }: { id: string }) {
               return (
                 <li key={e.id} className="next-time">
                   <h3>{name}</h3>
+                  {workSets(e).length > 0 && <p>Vandaag <strong>{setsText(workSets(e), kind)}</strong></p>}
                   {heavier && <p>Nieuw record: {load(now.heaviest!.kg, kind)} × {now.heaviest!.reps}</p>}
                   {!heavier && stronger && <p>Nieuw geschat maximum: {num(now.best!.value, 1)} kg</p>}
-                  <AdviceNote advice={advise({ sessions, kind, step: own?.step ?? step, today: dateKey(Date.now()), range: e.range })} />
+                  <AdviceNote later advice={advise({ sessions, kind, step: own?.step ?? step, today: dateKey(Date.now()), range: e.range })} />
                 </li>
               )
             })}

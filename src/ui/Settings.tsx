@@ -4,6 +4,7 @@ import { BackupError, exportCsv, exportJson, MAX_BYTES, parseBackup, type Backup
 import { ago, dateKey, dateLong, dateShort, plural } from '../domain/format'
 import type { AppData } from '../domain/types'
 import { canKeepAwake, go } from './device'
+import { Experience } from './Home'
 import { Choice, Confirm, Page, Sheet, Toggle } from './kit'
 
 /** Geeft true als het bestand is aangeboden, false als de gebruiker het delen afbrak. */
@@ -31,7 +32,7 @@ async function backup() {
   const now = Date.now()
   const ok = await offer(`setboek-${dateKey(now)}.json`, 'application/json', exportJson(getData(), now))
   if (ok) await saveSettings({ lastBackupAt: now })
-  return ok
+  return ok ? `setboek-${dateKey(now)}.json` : null
 }
 
 function summary({ workouts, exercises, programs, bodyweights }: AppData) {
@@ -79,23 +80,25 @@ export function Settings() {
         <h2>Back-up</h2>
         <p>Je trainingen staan alleen op deze telefoon. Wis je de browsergegevens of raak je je telefoon kwijt, dan zijn ze weg als je geen back-up hebt.</p>
         <p className="muted">{last ? `Laatste back-up: ${ago(dateKey(last), dateKey(Date.now()))}.` : 'Je hebt nog geen back-up gemaakt.'}</p>
-        <button type="button" className="primary" onClick={() => void backup().then((ok) => setMessage(ok ? 'Back-up gemaakt. Controleer of het bestand op een veilige plek staat, bijvoorbeeld in je eigen cloudmap.' : 'Geen back-up gemaakt.'))}>Back-up maken</button>
+        <button type="button" className="primary" onClick={() => void backup().then((name) => setMessage(name ? `Back-up gemaakt: ${name}. Zet dit bestand ook buiten je telefoon, bijvoorbeeld in je eigen cloudmap. Staat het alleen in Downloads, dan raakt het met je telefoon kwijt.` : 'Geen back-up gemaakt.'))}>Back-up maken</button>
         <label className="secondary file">Back-up terugzetten
           <input type="file" accept=".json,application/json" onChange={(e) => { void read(e.target.files?.[0]); e.target.value = '' }} />
         </label>
-        <button type="button" className="secondary" disabled={workouts.length === 0} onClick={() => void offer(`setboek-sets-${dateKey(Date.now())}.csv`, 'text/csv', exportCsv(workouts))}>Losse sets naar CSV</button>
+        <p className="muted">Terugzetten vervangt alles op deze telefoon. Je ziet eerst wat er in het bestand staat.</p>
+        <button type="button" className="secondary" disabled={workouts.length === 0} onClick={() => void offer(`setboek-sets-${dateKey(Date.now())}.csv`, 'text/csv', exportCsv(workouts))}>Alle sets als CSV</button>
+        <p className="muted">CSV is om te bekijken in bijvoorbeeld Excel. Terugzetten kan alleen met een back-up.</p>
         <p role="status" className={message ? '' : 'sr'}>{message}</p>
         {!temporary && persisted === false && (
           <>
             <p>Je browser kan gegevens opruimen als de telefoon vol raakt. Zet de app op je beginscherm en vraag om ze blijvend te bewaren.</p>
-            <button type="button" className="secondary" onClick={() => void navigator.storage.persist().then((ok) => { setPersisted(ok); setMessage(ok ? 'Je browser bewaart de gegevens blijvend.' : 'Je browser weigert dit nu. Maak daarom regelmatig een back-up.') })}>Blijvend bewaren</button>
+            <button type="button" className="secondary" onClick={() => void navigator.storage.persist().then((ok) => { setPersisted(ok); setMessage(ok ? 'Je browser bewaart de gegevens blijvend.' : 'Nog niet beschermd: je browser weigert dit nu. Zet Setboek op je beginscherm, open hem daar en probeer het opnieuw. Maak tot die tijd regelmatig een back-up.') })}>Blijvend bewaren</button>
           </>
         )}
         {persisted && <p className="muted">Je browser ruimt deze gegevens niet uit zichzelf op.</p>}
       </section>
       <section>
         <h2>Training</h2>
-        <Toggle label="Ik begin net met krachttraining" note={settings.beginner ? 'Standaard 8 tot 12 herhalingen' : 'Standaard 5 tot 9 herhalingen'} on={settings.beginner} onChange={(beginner) => void saveSettings({ beginner })} />
+        <Experience />
         <Toggle label="Geluid als de rust voorbij is" on={settings.sound} onChange={(sound) => void saveSettings({ sound })} />
         <Toggle label="Lichaamsgewicht bijhouden" note="Staat dan onder Voortgang" on={settings.trackBodyWeight} onChange={(trackBodyWeight) => void saveSettings({ trackBodyWeight })} />
         {settings.trackBodyWeight && <button type="button" className="secondary" onClick={() => go('gewicht')}>Naar lichaamsgewicht</button>}
@@ -109,7 +112,7 @@ export function Settings() {
         <h2>Opnieuw beginnen</h2>
         <button type="button" className="secondary danger-text" onClick={() => setErasing(true)}>Alles wissen</button>
       </section>
-      <p className="muted">Setboek stuurt niets naar internet. Dit is geen medisch advies.</p>
+      <p className="muted">Setboek stuurt niets naar internet. Alleen Filmpje zoeken opent YouTube, als je daarop tikt. Dit is geen medisch advies.</p>
 
       {incoming && (
         <Sheet title="Deze back-up terugzetten?" onClose={() => setIncoming(null)}>

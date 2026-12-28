@@ -2,16 +2,18 @@ import { useMemo, useState } from 'react'
 import { deleteBodyWeight, saveBodyWeight, useStore } from '../data/store'
 import { advise } from '../domain/advice'
 import { addDays, ago, dateDay, dateKey, dateShort, load, num, plural, setsText } from '../domain/format'
-import { average7, e1rm, MAX_E1RM_REPS, records, series, type Metric } from '../domain/progress'
+import { average7, e1rm, MAX_E1RM_REPS, records, series, trend, type Metric } from '../domain/progress'
 import { targetsOf } from '../domain/targets'
 import type { Exercise } from '../domain/types'
-import { effectiveRange, newId, sessionsFor } from '../domain/workout'
+import { matchesExercise } from '../domain/search'
+import { currentRange, newId, sessionsFor } from '../domain/workout'
 import { AdviceNote } from './AdviceNote'
 import { Body, TargetText, Thumb } from './Body'
 import { Chart } from './Chart'
 import { go } from './device'
 import { Choice, Empty, HeroPage, Icon, Page, Stepper } from './kit'
 import { Muscles } from './Muscles'
+import { offerUndo } from './undo'
 import { TipList } from './TipList'
 
 type Part = 'spieren' | 'oefeningen'
@@ -20,6 +22,7 @@ let part: Part = 'spieren'
 export function Progress() {
   const { data } = useStore()
   const [view, setView] = useState<Part>(part)
+  const [query, setQuery] = useState('')
   const today = dateKey(Date.now())
   const last = useMemo(() => {
     const out = new Map<string, string>()
@@ -27,23 +30,35 @@ export function Progress() {
     return out
   }, [data.workouts])
   const exercises = data.exercises.filter((e) => last.has(e.id)).sort((a, b) => last.get(b.id)!.localeCompare(last.get(a.id)!) || a.name.localeCompare(b.name))
+  const change = (e: Exercise) => {
+    const t = trend(sessionsFor(data.workouts, e.id, e.kind), e.kind, today)
+    if (!t) return ''
+    const now = e.kind === 'lichaam' ? plural(t.now, 'herhaling', 'herhalingen') : load(t.now, e.kind)
+    if (t.since === last.get(e.id)) return `${now}, eerste keer`
+    const unit = e.kind === 'lichaam' ? '' : e.kind === 'hulp' ? ' kg hulp' : ' kg'
+    return `${now}, ${t.diff === 0 ? 'gelijk' : `${t.diff > 0 ? '+' : '−'}${num(Math.abs(t.diff))}${unit}`} sinds ${dateDay(t.since)}`
+  }
   return (
     <Page title="Voortgang">
-      <Choice<Part> label="Onderdeel" hideLabel options={[['spieren', 'Spieren'], ['oefeningen', 'Oefeningen']]} value={view} onChange={(v) => { if (v) { part = v; setView(v) } }} />
+      <Choice<Part | 'gewicht'> label="Onderdeel" hideLabel value={view}
+        options={[['spieren', 'Spieren'], ['oefeningen', 'Oefeningen'], ...(data.settings.trackBodyWeight ? [['gewicht', 'Gewicht'] as const] : [])]}
+        onChange={(v) => { if (v === 'gewicht') go('gewicht'); else if (v) { part = v; setView(v) } }} />
       {view === 'spieren' ? <Muscles /> : exercises.length === 0
         ? <Empty title="Nog niets om te vergelijken" text="Na je eerste training zie je hier per oefening een grafiek en je records." action="Naar trainen" onAction={() => go('')} />
         : (
+          <>
+          <label className="field">Zoek een oefening of spier<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
           <ul className="rows">
-            {exercises.map((e) => (
+            {exercises.filter((e) => matchesExercise(e, query)).map((e) => (
               <li key={e.id}>
                 <button type="button" className="row" onClick={() => go(`voortgang/${e.id}`)}>
-                  <Thumb exercise={e} /><span><strong>{e.name}</strong><small>Laatst {ago(last.get(e.id)!, today)}</small></span><Icon name="verder" />
+                  <Thumb exercise={e} /><span><strong>{e.name}</strong><small>{change(e)}</small><small>Laatst {ago(last.get(e.id)!, today)}</small></span><Icon name="verder" />
                 </button>
               </li>
             ))}
           </ul>
+          </>
         )}
-      {data.settings.trackBodyWeight && <button type="button" className="secondary" onClick={() => go('gewicht')}>Lichaamsgewicht</button>}
     </Page>
   )
 }
@@ -69,18 +84,18 @@ export function ExerciseProgress({ exercise, from }: { exercise: Exercise; from:
   const hero = <><Body targets={targets} /><TargetText targets={targets} /></>
   const edit = <button type="button" className="icon-button" aria-label="Oefening wijzigen" onClick={() => go(`oefeningen/${exercise.id}`)}><Icon name="wijzig" /></button>
   if (!sessions.some((s) => s.sets.length > 0)) {
-    return <HeroPage title={exercise.name} back={back} action={edit} hero={hero}><TipList id={exercise.id} /><Empty title="Nog geen werksets" text="Na je eerste training staan hier je grafiek en records." action="Naar trainen" onAction={() => go('')} /></HeroPage>
+    return <HeroPage title={exercise.name} back={back} action={edit} hero={hero}><TipList id={exercise.id} name={exercise.name} /><Empty title="Nog geen werksets" text="Na je eerste training staan hier je grafiek en records." action="Naar trainen" onAction={() => go('')} /></HeroPage>
   }
   const r = records(sessions, kind)
   const newest = sessions.filter((s) => s.sets.length > 0).reverse()
   const show = (v: number) => (metric === 'herhalingen' ? `${num(v)} herhalingen` : metric === 'maximum' ? `ongeveer ${num(v, 1)} kg` : load(v, kind))
   const metrics = METRICS.filter(([m]) => (m !== 'gewicht' || kind !== 'lichaam') && (m !== 'maximum' || kind === 'gewicht'))
   return (
-    <HeroPage title={exercise.name} back={back} action={edit} hero={hero}>
-      <TipList id={exercise.id} />
+    <HeroPage title={exercise.name} back={back} action={edit} hero={from === 'voortgang' ? <TargetText targets={targets} /> : hero}>
+      {from === 'oefeningen' && <TipList id={exercise.id} name={exercise.name} />}
       <section>
         <h2>Volgende keer</h2>
-        <AdviceNote advice={advise({ sessions, kind, step: exercise.step, today, range: effectiveRange(null, exercise, data.settings) })} />
+        <AdviceNote advice={advise({ sessions, kind, step: exercise.step, today, range: currentRange(data, exercise) })} />
       </section>
       <section>
         <h2>Verloop</h2>
@@ -92,7 +107,7 @@ export function ExerciseProgress({ exercise, from }: { exercise: Exercise; from:
         <p className="muted">
           {metric === 'gewicht' && (kind === 'hulp' ? 'Je minste hulp per training. Lager is beter.' : 'Je zwaarste werkset per training.')}
           {metric === 'herhalingen' && (kind === 'lichaam' ? 'Je beste set per training.' : 'De meeste herhalingen bij je zwaarste gewicht van die training.')}
-          {metric === 'maximum' && `Een schatting van wat je één keer kunt tillen. Alleen berekend uit sets tot en met ${MAX_E1RM_REPS} herhalingen.`}
+          {metric === 'maximum' && `Een schatting van wat je één keer kunt tillen. Alleen berekend uit sets tot en met ${MAX_E1RM_REPS} herhalingen. Net na een verhoging zakt de lijn vaak even: je begint dan weer met minder herhalingen.`}
         </p>
       </section>
       <section>
@@ -127,6 +142,7 @@ export function ExerciseProgress({ exercise, from }: { exercise: Exercise; from:
         </ul>
         {!all && newest.length > 10 && <button type="button" className="secondary" onClick={() => setAll(true)}>Alle {newest.length} tonen</button>}
       </section>
+      {from === 'voortgang' && <><section className="field-panel"><Body targets={targets} /></section><TipList id={exercise.id} name={exercise.name} /></>}
     </HeroPage>
   )
 }
@@ -162,7 +178,7 @@ export function Weight() {
           <ul className="rows">
             {list.toReversed().slice(0, all ? undefined : 10).map((b) => (
               <li key={b.id} className="row"><span><strong>{num(b.kg)} kg</strong><small>{dateShort(b.date)}</small></span>
-                <button type="button" className="icon-button" aria-label={`Meting van ${dateShort(b.date)} verwijderen`} onClick={() => void deleteBodyWeight(b.id)}><Icon name="sluit" /></button></li>
+                <button type="button" className="icon-button" aria-label={`Meting van ${dateShort(b.date)} verwijderen`} onClick={() => { void deleteBodyWeight(b.id); offerUndo('Meting verwijderd', () => void saveBodyWeight(b)) }}><Icon name="sluit" /></button></li>
             ))}
           </ul>
           {!all && list.length > 10 && <button type="button" className="secondary" onClick={() => setAll(true)}>Alle {list.length} tonen</button>}

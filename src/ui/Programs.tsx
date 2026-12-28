@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getData, saveExercise, savePrograms, saveSettings, useStore } from '../data/store'
 import { DEFAULT_REST } from '../domain/catalog'
+import { matchesExercise } from '../domain/search'
 import { clock, plural, range } from '../domain/format'
 import { MUSCLES, type Exercise, type Kind, type Muscle, type Program, type ProgramDay, type Range, type Size } from '../domain/types'
 import { defaultRange, effectiveRange, newId } from '../domain/workout'
@@ -8,6 +9,7 @@ import { REGION_IDS, REGIONS, targetsOf } from '../domain/targets'
 import { Body, TargetText, Thumb } from './Body'
 import { go } from './device'
 import { ExercisePicker } from './ExercisePicker'
+import { offerUndo } from './undo'
 import { Choice, Confirm, Empty, Icon, Page, Sheet, Stepper, Toggle } from './kit'
 
 export function swap<T>(list: T[], i: number, by: -1 | 1): T[] {
@@ -92,6 +94,7 @@ export function ProgramEditor({ id }: { id: string }) {
   const [day, setDay] = useState<string | null>(null)
   const [item, setItem] = useState<{ dayId: string; itemId: string } | null>(null)
   const [adding, setAdding] = useState<string | null>(null)
+  const [replacing, setReplacing] = useState(false)
   const [removing, setRemoving] = useState<ProgramDay | null>(null)
   const back = () => go('schemas')
   const p = data.programs.find((x) => x.id === id)
@@ -136,7 +139,12 @@ export function ProgramEditor({ id }: { id: string }) {
         </section>
       ))}
       <button type="button" className="secondary" onClick={() => update((x) => ({ days: [...x.days, { id: newId(), name: `Dag ${x.days.length + 1}`, items: [] }] }))}>Trainingsdag toevoegen</button>
-      <button type="button" className="secondary" onClick={() => { update(() => ({ archived: true })); if (isActive) void saveSettings({ activeProgramId: null }); back() }}>Schema archiveren</button>
+      <button type="button" className="secondary" onClick={() => {
+        update(() => ({ archived: true }))
+        if (isActive) void saveSettings({ activeProgramId: null })
+        back()
+        offerUndo(`${p.name} staat in het archief`, () => { update(() => ({ archived: false })); if (isActive) void saveSettings({ activeProgramId: p.id }) })
+      }}>Schema archiveren</button>
       <p className="muted">Wijzigingen gelden vanaf je volgende training. Oude trainingen veranderen niet.</p>
 
       {adding && (
@@ -154,15 +162,31 @@ export function ProgramEditor({ id }: { id: string }) {
         <Confirm title={`${removing.name} verwijderen?`} text="De dag verdwijnt uit dit schema. Trainingen die je al deed, blijven bewaard." action="Verwijderen" danger
           onClose={() => setRemoving(null)} onYes={() => update((x) => ({ days: x.days.filter((d) => d.id !== removing.id) }))} />
       )}
-      {openItem && itemDay && itemExercise && (
+      {openItem && itemDay && itemExercise && replacing && (
+        <ExercisePicker title="Vervangen door" muscle={itemExercise.muscle} exclude={itemExercise.id} used={itemDay.items.map((i) => i.exerciseId)} onClose={() => setReplacing(false)}
+          onPick={(exerciseId) => {
+            const swapTo = (to: string) => updateDay(itemDay.id, (d) => ({ items: d.items.map((i) => (i.id === openItem.id ? { ...i, exerciseId: to } : i)) }))
+            swapTo(exerciseId)
+            setReplacing(false)
+            setItem(null)
+            offerUndo(`${itemExercise.name} vervangen`, () => swapTo(itemExercise.id))
+          }} />
+      )}
+      {openItem && itemDay && itemExercise && !replacing && (
         <Sheet title={itemExercise.name} onClose={() => setItem(null)}>
           <Stepper label="Werksets" value={openItem.sets} step={1} min={1} max={10} onChange={(sets) => updateDay(itemDay.id, (d) => ({ items: d.items.map((i) => (i.id === openItem.id ? { ...i, sets } : i)) }))} />
           <RangeFields value={openItem.range} fallback={effectiveRange(null, itemExercise, data.settings)} label="Eigen bereik in dit schema"
             onChange={(r) => updateDay(itemDay.id, (d) => ({ items: d.items.map((i) => (i.id === openItem.id ? { ...i, range: r } : i)) }))} />
           <Order index={itemDay.items.indexOf(openItem)} length={itemDay.items.length}
             onMove={(by) => updateDay(itemDay.id, (d) => ({ items: swap(d.items, d.items.findIndex((i) => i.id === openItem.id), by) }))} />
+          <button type="button" className="secondary" onClick={() => setReplacing(true)}>Vervangen</button>
           <button type="button" className="secondary" onClick={() => go(`oefeningen/${itemExercise.id}`)}>Oefening zelf wijzigen</button>
-          <button type="button" className="secondary danger-text" onClick={() => { setItem(null); updateDay(itemDay.id, (d) => ({ items: d.items.filter((i) => i.id !== openItem.id) })) }}>Uit dit schema halen</button>
+          <button type="button" className="secondary danger-text" onClick={() => {
+            const at = itemDay.items.indexOf(openItem)
+            setItem(null)
+            updateDay(itemDay.id, (d) => ({ items: d.items.filter((i) => i.id !== openItem.id) }))
+            offerUndo(`${itemExercise.name} verwijderd`, () => updateDay(itemDay.id, (d) => ({ items: [...d.items.slice(0, at), openItem, ...d.items.slice(at)] })))
+          }}>Uit dit schema halen</button>
         </Sheet>
       )}
     </Page>
@@ -186,9 +210,8 @@ function RangeFields({ value, fallback, label, onChange }: { value: Range | null
 export function Exercises() {
   const { data } = useStore()
   const [query, setQuery] = useState('')
-  const q = query.trim().toLowerCase()
   const archived = data.exercises.filter((e) => e.archived)
-  const list = data.exercises.filter((e) => !e.archived && `${e.name} ${e.muscle}`.toLowerCase().includes(q))
+  const list = data.exercises.filter((e) => !e.archived && matchesExercise(e, query))
   return (
     <Page title="Oefeningen">
       <Tabs value="oefeningen" />

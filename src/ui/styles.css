@@ -21,8 +21,8 @@
   /* Spieren op het petrol veld, van rust naar hard gewerkt. */
   --spier: #3f6a71;
   --rest: #2a535a;
-  --stap-1: #8f8453;
-  --stap-2: #c59b40;
+  --stap-1: #8a6f34;
+  --stap-2: #c99238;
   --hoek-groot: 20px;
   --hoek: 12px;
   --hoek-klein: 8px;
@@ -42,7 +42,7 @@ ul, ol { list-style: none; }
 h1 { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
 h2 { font-size: 22px; line-height: 1.25; font-weight: 600; }
 h3 { font-size: 17px; font-weight: 600; }
-small { display: block; font-size: 15px; font-weight: 400; color: var(--zacht); }
+small { display: block; font-size: 16px; font-weight: 400; color: var(--zacht); }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; border: 0; background: none; min-height: 48px; }
 button:disabled { opacity: 0.45; cursor: default; }
@@ -78,7 +78,7 @@ h1:focus { outline: none; }
 .row[aria-current] strong { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 .plain { display: grid; gap: 4px; font-size: 18px; }
 
-.notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; background: var(--vlak); font-size: 15px; }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; background: var(--vlak); font-size: 16px; }
 .notice button { flex: none; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; padding: 0 8px; }
 .notice.bad { color: var(--fout); font-weight: 600; }
 
@@ -99,7 +99,7 @@ nav button[aria-current] .icon { stroke-width: 3; }
 .app.training { height: 100dvh; padding-bottom: 0; }
 .train { height: 100%; display: flex; flex-direction: column; }
 .train-head { display: flex; align-items: center; gap: 8px; padding: calc(4px + env(safe-area-inset-top)) 16px 0 4px; }
-.overview { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 15px; color: var(--zacht); }
+.overview { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 16px; color: var(--zacht); }
 .overview > span:first-child { flex: none; }
 .overview .bar { flex: 1; }
 .train-body { flex: 1; min-height: 0; overflow-y: auto; }
@@ -109,7 +109,7 @@ nav button[aria-current] .icon { stroke-width: 3; }
 .train-title h1 { flex: 1; min-width: 0; font-size: 28px; }
 .thumb-button { flex: none; padding: 0; border-radius: var(--hoek); }
 .train-title .icon-button { margin-right: -12px; }
-.previous { display: grid; font-size: 15px; color: var(--zacht); }
+.previous { display: grid; font-size: 16px; color: var(--zacht); }
 .previous strong { color: var(--ink); font-size: 18px; font-weight: 600; }
 .sets { display: flex; flex-wrap: wrap; gap: 8px; }
 .sets button { display: flex; align-items: center; gap: 4px; padding: 0 12px 0 8px; background: var(--vlak); border-radius: var(--hoek); font-weight: 600; }
@@ -121,7 +121,7 @@ nav button[aria-current] .icon { stroke-width: 3; }
 .train-foot { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 8px; border-top: 1px solid var(--lijn); }
 
 .stepper { display: grid; gap: 4px; }
-.stepper label { font-size: 15px; color: var(--zacht); }
+.stepper label { font-size: 16px; color: var(--zacht); }
 .stepper-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; align-items: center; background: var(--vlak); border-radius: var(--hoek); }
 .stepper-row button { min-height: 56px; display: grid; place-items: center; border-radius: var(--hoek); }
 .stepper-value { display: flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 0; }
@@ -133,10 +133,10 @@ nav button[aria-current] .icon { stroke-width: 3; }
 .stepper.big .stepper-row button { min-height: 68px; }
 .stepper.big .icon { width: 32px; height: 32px; stroke-width: 2.75; }
 .stepper.big input { font-size: 60px; width: 2.6em; min-height: 68px; }
-.hint-bad { color: var(--fout); font-size: 15px; }
+.hint-bad { color: var(--fout); font-size: 16px; }
 
 .choice { display: grid; gap: 4px; }
-.choice-label { font-size: 15px; color: var(--zacht); }
+.choice-label { font-size: 16px; color: var(--zacht); }
 .choice-row { display: flex; background: var(--vlak); border-radius: var(--hoek); padding: 4px; gap: 4px; }
 .choice-row button { flex: 1; min-width: 0; padding: 0 4px; border-radius: var(--hoek-klein); font-weight: 600; }
 .choice-row button[aria-pressed='true'] { background: var(--accent); color: var(--op-accent); text-decoration: underline; text-underline-offset: 4px; }
@@ -154,7 +154,6 @@ nav button[aria-current] .icon { stroke-width: 3; }
 .timer progress::-webkit-progress-bar { background: none; }
 .timer progress::-webkit-progress-value { background: var(--accent); }
 .timer progress::-moz-progress-bar { background: var(--accent); }
-.timer.over { box-shadow: inset 0 0 0 2px var(--accent); }
 
 dialog { width: 100%; max-width: 560px; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: var(--hoek-groot) var(--hoek-groot) 0 0; background: var(--bg); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
@@ -167,7 +166,7 @@ dialog.closing { animation: omlaag 160ms ease-in forwards; }
 .sheet > header .icon-button { margin-right: -12px; }
 .sheet section { display: grid; gap: 8px; }
 
-.field { display: grid; gap: 4px; font-size: 15px; color: var(--zacht); }
+.field { display: grid; gap: 4px; font-size: 16px; color: var(--zacht); }
 .field input, .field textarea, .field select { width: 100%; min-height: 52px; padding: 12px; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--rand); border-radius: var(--hoek); }
 .field textarea { resize: vertical; }
 ::placeholder { color: var(--zacht); opacity: 1; }
@@ -181,7 +180,7 @@ dialog.closing { animation: omlaag 160ms ease-in forwards; }
   button:not(:disabled):active { transform: none; }
 }
 
-.advice { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.advice { display: flex; align-items: center; gap: 12px; font-size: 16px; }
 .advice > div, p.advice { min-width: 0; }
 .advice > div { flex: 1; }
 p.advice { display: grid; gap: 0; }
@@ -205,7 +204,7 @@ summary { min-height: 48px; display: list-item; align-content: center; font-weig
 
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--lijn); font-weight: 400; }
-thead th { font-size: 15px; color: var(--zacht); }
+thead th { font-size: 16px; color: var(--zacht); }
 .week td:last-child, .week th:last-child { text-align: right; padding-right: 0; width: 5.5em; color: var(--zacht); }
 .week tbody th { width: 38%; }
 .week-bar { display: grid; grid-template-columns: minmax(0, 1fr) 1.5em; align-items: center; gap: 8px; }
@@ -245,7 +244,7 @@ thead th { font-size: 15px; color: var(--zacht); }
 .body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .body figure { margin: 0; display: grid; justify-items: center; gap: 4px; }
 .body svg { display: block; width: 100%; max-height: min(340px, 38dvh); }
-.body figcaption { font-size: 15px; color: var(--zacht); }
+.body figcaption { font-size: 16px; color: var(--zacht); }
 .spier { fill: var(--spier); }
 .rest { fill: var(--rest); }
 .spier.hulp { fill: var(--stap-1); }
@@ -268,7 +267,7 @@ thead th { font-size: 15px; color: var(--zacht); }
 i.hoofd, .legend i.stap-3 { background: var(--amber); }
 i.hulp, .legend i.stap-1 { background: var(--stap-1); }
 .legend i.stap-2 { background: var(--stap-2); }
-.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 15px; color: var(--zacht); }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 16px; color: var(--zacht); }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .checks { display: grid; }
 
@@ -282,3 +281,43 @@ i.hulp, .legend i.stap-1 { background: var(--stap-1); }
 .focus-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .focus-grid button { background: var(--vlak); border-radius: var(--hoek); font-weight: 600; }
 .focus-grid button[aria-pressed='true'] { background: var(--accent); color: var(--op-accent); text-decoration: underline; text-underline-offset: 4px; }
+
+.stack { display: grid; gap: 8px; }
+.choice-label > span::before { content: ' '; }
+.choice-label > span { opacity: 0.85; }
+.link { display: grid; place-items: center; text-decoration: none; color: var(--ink); }
+.hero-time { text-align: center; color: var(--zacht); margin-top: -12px; }
+.small-body .body svg { max-height: 200px; }
+.month { padding: 24px 0 8px; font-size: 20px; border-bottom: 1px solid var(--lijn); }
+.rows > li:first-child .month { padding-top: 8px; }
+.week .none th, .week .none td, .week .none strong { color: var(--zacht); }
+.week .none strong { font-size: 18px; }
+.advice span + strong { margin-top: 0; }
+
+.undo { position: fixed; inset: auto 0 calc(80px + env(safe-area-inset-bottom)); max-width: 528px; margin: 0 auto; padding: 0 16px; z-index: 3; pointer-events: none; }
+.app.training .undo { inset: calc(64px + env(safe-area-inset-top)) 0 auto; }
+.undo p { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 16px; background: var(--ink); color: var(--bg); border-radius: var(--hoek); pointer-events: auto; }
+.undo button { flex: none; padding: 0 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+.overview > span:first-child { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 12px; background: var(--vlak); color: var(--ink); border-radius: var(--hoek-klein); font-weight: 600; }
+.overview .icon { width: 20px; height: 20px; }
+
+/* Rust voorbij moet je van een afstand zien. */
+.timer.over { background: var(--ink); color: var(--bg); box-shadow: none; }
+.timer.over .timer-time { font-size: 22px; }
+
+/* Kleine telefoon: alles van een werkset past boven de knop, ook als de rust loopt. */
+@media (max-height: 740px) {
+  .train-work { padding: 8px 16px; }
+  .stepper.big .stepper-row button { min-height: 54px; }
+  .stepper.big input { font-size: 46px; min-height: 54px; }
+  .train-title h1 { font-size: 24px; }
+  .train-body.busy .previous, .train-body.busy .advice:not(.pain, .minder) { display: none; }
+  .timer, .timer button { min-height: 48px; }
+  .train-body.busy .advice.minder strong + span { display: none; }
+  .train-foot { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  /* De knop onderaan noemt de set al. */
+  .train-body.busy .current h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .timer strong { font-size: 32px; }
+  .body svg { max-height: 30dvh; }
+}

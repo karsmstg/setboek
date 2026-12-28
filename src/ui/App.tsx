@@ -10,6 +10,7 @@ import { ExerciseEditor, Exercises, ProgramEditor, Programs } from './Programs'
 import { ExerciseProgress, Progress, Weight } from './Progress'
 import { Settings } from './Settings'
 import { Train } from './Train'
+import { UndoBar } from './undo'
 
 const TABS: [string, string, IconName][] = [
   ['', 'Trainen', 'trainen'],
@@ -79,6 +80,7 @@ export function App() {
         </div>
       )}
       {training ? <Train workout={training} /> : view()}
+      <UndoBar />
       {!training && (
         <nav aria-label="Hoofdmenu">
           {TABS.map(([path, label, icon]) => (

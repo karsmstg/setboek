@@ -40,7 +40,7 @@ await Promise.all([
       assert(same(before, await dump(page)), 'de gegevens zijn veranderd')
     })
     await check('csv bevat losse sets met komma', async () => {
-      const csv = await download(page, 'Losse sets naar CSV')
+      const csv = await download(page, 'Alle sets als CSV')
       assert(csv.name.endsWith('.csv') && csv.text.includes(';22,5;'), csv.text.slice(0, 300))
     })
     await check('een jaar aan trainingen blijft vlot', async () => {
@@ -135,7 +135,7 @@ await Promise.all([
       assert(same(before, await stored(page, 'workouts')), 'trainingen veranderd door update')
       await stored(page, 'bodyweights')
       const exercises = await stored(page, 'exercises')
-      assert(exercises.length === 36 && exercises.some((e) => e.id === 'kabel-curl'), `${exercises.length} oefeningen na de update`)
+      assert(exercises.length === 52 && exercises.some((e) => e.id === 'kabel-curl'), `${exercises.length} oefeningen na de update`)
       const day = (await stored(page, 'programs')).find((p) => p.id === 'boven-onder-4').days[3].items.map((i) => i.exerciseId)
       assert(day[0] === 'leg-extension' && day[1] === 'leg-press', `schema niet bijgewerkt: ${day}`)
       await button(page, 'Verder met Hele lichaam A').tap()

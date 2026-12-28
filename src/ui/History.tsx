@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { deleteWorkout, getData, saveWorkout, useStore } from '../data/store'
-import { dateKey, dateLong, dateShort, isDateKey, plural, setText, setsText } from '../domain/format'
+import { dateKey, dateLong, dateMonth, dateShort, isDateKey, plural, setText, setsText } from '../domain/format'
 import type { Workout } from '../domain/types'
-import { newId, patchEntry, removeSet, updateSet, workSets } from '../domain/workout'
+import { newId, patchEntry, removeSet, restoreSet, updateSet, workSets } from '../domain/workout'
 import { go } from './device'
 import { Confirm, Empty, Icon, Page, Toggle } from './kit'
 import { SetEditor } from './SetEditor'
+import { offerUndo } from './undo'
 
 const PAGE = 30
 const haystack = (w: Workout) =>
@@ -19,8 +20,11 @@ export function History() {
   if (all.length === 0) {
     return <Page title="Geschiedenis"><Empty title="Nog geen trainingen" text="Een afgeronde training staat hier, en kun je hier verbeteren." action="Naar trainen" onAction={() => go('')} /></Page>
   }
+  // Eerst de hele zin: "stand 4" vindt dan je notitie en niet elke training op de vierde.
+  const phrase = query.toLowerCase().trim()
+  const exact = phrase.includes(' ') ? all.filter((w) => haystack(w).includes(phrase)) : []
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  const hits = words.length === 0 ? all : all.filter((w) => { const h = haystack(w); return words.every((q) => h.includes(q)) })
+  const hits = exact.length > 0 ? exact : words.length === 0 ? all : all.filter((w) => { const h = haystack(w); return words.every((q) => h.includes(q)) })
   return (
     <Page title="Geschiedenis">
       <label className="field">Zoek op oefening, training, notitie of datum
@@ -31,10 +35,13 @@ export function History() {
         {hits.length === 0 && <button type="button" className="secondary" onClick={() => setQuery('')}>Zoekopdracht wissen</button>}
         {hits.length > 0 && (
           <ul className="rows">
-            {hits.slice(0, count).map((w) => (
+            {hits.slice(0, count).map((w, i) => (
               <li key={w.id}>
+                {w.date.slice(0, 7) !== hits[i - 1]?.date.slice(0, 7) && <h2 className="month">{dateMonth(w.date)}</h2>}
                 <button type="button" className="row" onClick={() => go(`geschiedenis/${w.id}`)}>
-                  <span><strong>{w.name}, {dateShort(w.date)}</strong><small>{w.entries.filter((e) => e.sets.length > 0).map((e) => e.exercise.name).join(', ') || 'Geen sets'}</small></span>
+                  <span><strong>{w.name}, {dateShort(w.date)}</strong><small>{w.entries.filter((e) => e.sets.length > 0).map((e) => e.exercise.name).join(', ') || 'Geen sets'}</small>
+                    {words.length > 0 && w.entries.filter((e) => e.note && words.some((q) => e.note.toLowerCase().includes(q))).map((e) => <small key={e.id}>Notitie bij {e.exercise.name}: {e.note}</small>)}
+                  </span>
                   <Icon name="verder" />
                 </button>
               </li>
@@ -61,7 +68,9 @@ export function WorkoutDetail({ id }: { id: string }) {
     if (latest) void saveWorkout(fn(latest))
   }
   const move = (date: string) => {
-    if (!isDateKey(date) || date > dateKey(Date.now())) return
+    if (!isDateKey(date) || date > dateKey(Date.now()) || date === w.date) return
+    const old = w
+    offerUndo(`Verplaatst naar ${dateShort(date)}`, () => update((x) => ({ ...x, date: old.date, startedAt: old.startedAt, finishedAt: old.finishedAt })))
     update((x) => {
       const start = new Date(x.startedAt)
       const [y, m, d] = date.split('-').map(Number) as [number, number, number]
@@ -78,6 +87,7 @@ export function WorkoutDetail({ id }: { id: string }) {
   const isNew = editing?.setId === null
   return (
     <Page title={w.name} back={back}>
+      <p className="lead">{dateLong(w.date)}</p>
       <label className="field">Datum<input type="date" value={w.date} max={dateKey(Date.now())} onChange={(e) => move(e.target.value)} /></label>
       {w.entries.map((e) => (
         <section key={e.id}>
@@ -87,7 +97,7 @@ export function WorkoutDetail({ id }: { id: string }) {
             {e.sets.map((s) => (
               <li key={s.id}>
                 <button type="button" aria-label={`${s.warmup ? 'Opwarmset' : 'Set'} ${setText(s, e.exercise.kind)}, wijzigen`} onClick={() => setEditing({ entryId: e.id, setId: s.id })}>
-                  {setText(s, e.exercise.kind)}{s.warmup && <small>warm</small>}{s.rir !== null && <small>{s.rir === 3 ? '3+' : s.rir} over</small>}{s.poorForm && <small>minder goed</small>}
+                  {setText(s, e.exercise.kind)}{s.warmup && <small>warm</small>}{s.rir !== null && <small>nog {s.rir === 3 ? '3+' : s.rir} gekund</small>}{s.poorForm && <small>minder goed</small>}
                 </button>
               </li>
             ))}
@@ -107,7 +117,12 @@ export function WorkoutDetail({ id }: { id: string }) {
               : updateSet(x, entry.id, s.id, s)))
             setEditing(null)
           }}
-          onDelete={isNew ? undefined : () => { update((x) => removeSet(x, entry.id, set.id)); setEditing(null) }} />
+          onDelete={isNew ? undefined : () => {
+            const at = entry.sets.findIndex((s) => s.id === set.id)
+            update((x) => removeSet(x, entry.id, set.id))
+            setEditing(null)
+            offerUndo('Set verwijderd', () => update((x) => restoreSet(x, entry.id, set, at)))
+          }} />
       )}
       {removing && (
         <Confirm title="Training verwijderen?" text={`${w.name} van ${dateLong(w.date)} verdwijnt, ook uit grafieken en records. Dit kun je niet terugdraaien.`}

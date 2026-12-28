@@ -3,7 +3,7 @@ import { num, parseNum } from '../domain/format'
 
 const PATHS = {
   terug: 'M15 5l-7 7 7 7', verder: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', min: 'M5 12h14',
-  klaar: 'M5 13l4 4L19 7', sluit: 'M6 6l12 12M18 6L6 18', op: 'M12 19V5M6 11l6-6 6 6', neer: 'M12 5v14M6 13l6 6 6-6',
+  klaar: 'M5 13l4 4L19 7', sluit: 'M6 6l12 12M18 6L6 18', op: 'M12 19V5M6 11l6-6 6 6', neer: 'M12 5v14M6 13l6 6 6-6', omlaag: 'M6 10l6 6 6-6',
   meer: 'M5 12h.01M12 12h.01M19 12h.01', let: 'M12 8v5M12 16.5h.01M12 3l9.5 17h-19z',
   trainen: 'M3 12h18M7 6v12M17 6v12M4 9v6M20 9v6', voortgang: 'M4 19h16M5 15l4-5 4 3 6-8',
   geschiedenis: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', schemas: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
@@ -51,14 +51,14 @@ export function Stepper({ label, value, step, min = 0, max, decimals = false, bi
   )
 }
 
-export function Choice<T extends string | number>({ label, options, value, onChange, hideLabel = false, clearable = false }: {
-  label: string; options: readonly (readonly [T, string])[]; value: T | null; hideLabel?: boolean
+export function Choice<T extends string | number>({ label, options, value, onChange, hint, hideLabel = false, clearable = false }: {
+  label: string; hint?: string; options: readonly (readonly [T, string])[]; value: T | null; hideLabel?: boolean
   onChange: (v: T | null) => void; clearable?: boolean
 }) {
   const id = useId()
   return (
     <div className="choice" role="group" aria-labelledby={id}>
-      <span id={id} className={hideLabel ? 'sr' : 'choice-label'}>{label}</span>
+      <span id={id} className={hideLabel ? 'sr' : 'choice-label'}>{label}{hint && <span>{hint}</span>}</span>
       <div className="choice-row">
         {options.map(([v, text]) => (
           <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(clearable && v === value ? null : v)}>{text}</button>

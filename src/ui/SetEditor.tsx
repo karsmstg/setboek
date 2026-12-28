@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { PER_DUMBBELL } from '../domain/tips'
 import type { ExerciseSnapshot, Kind, Rir, WorkoutSet } from '../domain/types'
 import { canSave, MAX_KG, MAX_REPS } from '../domain/workout'
 import { Choice, Sheet, Stepper, Toggle } from './kit'
 
-export const KG_LABEL: Record<Kind, string> = { gewicht: 'Gewicht', extra: 'Extra gewicht', hulp: 'Hulpgewicht', lichaam: 'Gewicht' }
+const KG_LABEL: Record<Kind, string> = { gewicht: 'Gewicht', extra: 'Extra gewicht', hulp: 'Hulpgewicht', lichaam: 'Gewicht' }
+export const kgLabel = (e: ExerciseSnapshot) => (e.kind === 'gewicht' && PER_DUMBBELL.includes(e.exerciseId) ? 'Gewicht per dumbbell' : KG_LABEL[e.kind])
 
 export function SetEditor({ set, exercise, title = 'Set wijzigen', onSave, onDelete, onClose }: {
   set: WorkoutSet; exercise: ExerciseSnapshot; title?: string
@@ -13,7 +15,7 @@ export function SetEditor({ set, exercise, title = 'Set wijzigen', onSave, onDel
   const change = (c: Partial<WorkoutSet>) => setS({ ...s, ...c })
   return (
     <Sheet title={title} onClose={onClose}>
-      {exercise.kind !== 'lichaam' && <Stepper label={KG_LABEL[exercise.kind]} unit="kg" decimals value={s.kg} step={exercise.step} max={MAX_KG} onChange={(kg) => change({ kg })} />}
+      {exercise.kind !== 'lichaam' && <Stepper label={kgLabel(exercise)} unit="kg" decimals value={s.kg} step={exercise.step} max={MAX_KG} onChange={(kg) => change({ kg })} />}
       <Stepper label="Herhalingen" value={s.reps} step={1} min={1} max={MAX_REPS} onChange={(reps) => change({ reps })} />
       <Toggle label="Opwarmset" on={s.warmup} onChange={(warmup) => change({ warmup })} />
       {!s.warmup && (
