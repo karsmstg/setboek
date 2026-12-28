@@ -138,3 +138,44 @@ describe('getallen en datums', () => {
     expect(weekStart('2026-12-28')).toBe('2026-12-28')
   })
 })
+
+describe('na het testen door sporters', () => {
+  const start = () => W.startWorkout(appData(), appData().programs[0]!.days[0]!, 'p', 0)
+  it('na een opwarmset is de rust hooguit een minuut', () => {
+    const w = start()
+    const draft = { kg: 40, reps: 8, warmup: true, rir: null, poorForm: false }
+    expect(W.completeSet(w, w.entries[0]!.id, { id: 'a', ...draft }, 180, 0).timer!.seconds).toBe(60)
+    expect(W.completeSet(w, w.entries[0]!.id, { id: 'a', ...draft, warmup: false }, 180, 0).timer!.seconds).toBe(180)
+  })
+  it('vraagt na bij een tikfout, niet bij een gewone verhoging', () => {
+    expect(W.looksOdd({ kg: 625, reps: 8 }, 'gewicht', 62.5)).toBe(true)
+    expect(W.looksOdd({ kg: 62.5, reps: 55 }, 'gewicht', 62.5)).toBe(true)
+    expect(W.looksOdd({ kg: 65, reps: 5 }, 'gewicht', 62.5)).toBe(false)
+    expect(W.looksOdd({ kg: 10, reps: 8 }, 'gewicht', 5)).toBe(false)
+    expect(W.looksOdd({ kg: 140, reps: 5 }, 'gewicht', null)).toBe(false)
+  })
+  it('een verwijderde set komt terug op zijn oude plek, en maar één keer', () => {
+    let w = start()
+    const id = w.entries[0]!.id
+    for (const s of ['a', 'b', 'c']) w = W.completeSet(w, id, { id: s, kg: 40, reps: 8, warmup: false, rir: null, poorForm: false }, 60, 0)
+    const b = w.entries[0]!.sets[1]!
+    const back = W.restoreSet(W.removeSet(w, id, 'b'), id, b, 1)
+    expect(W.restoreSet(back, id, b, 1).entries[0]!.sets.map((s) => s.id)).toEqual(['a', 'b', 'c'])
+  })
+  it('later doen zet de oefening achteraan en raakt niets kwijt', () => {
+    const w = start()
+    const [first, second] = w.entries
+    const next = W.postpone(w, first!.id)
+    expect(next.entries.at(-1)).toBe(first)
+    expect(next.currentEntryId).toBe(second!.id)
+    expect(next.entries).toHaveLength(w.entries.length)
+  })
+  it('het advies volgt het bereik van je schema, niet de standaard', () => {
+    const d = appData()
+    const p = d.programs[0]!
+    d.settings.activeProgramId = p.id
+    const item = p.days[0]!.items[0]!
+    item.range = { min: 3, max: 5 }
+    expect(W.currentRange(d, d.exercises.find((e) => e.id === item.exerciseId)!)).toEqual({ min: 3, max: 5 })
+  })
+})

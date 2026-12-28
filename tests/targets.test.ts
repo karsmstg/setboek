@@ -30,8 +30,8 @@ it('in een training gaat hoofdspier voor meehelpen', () => {
 })
 it('telt werksets per spier, zonder opwarmsets', () => {
   const w = workout('2026-12-22', 'lat-pulldown', [set(30, 8, { warmup: true }), set(60, 8), set(60, 8)])
-  expect(regionSets([w], [...CATALOG], '2026-12-21')).toEqual({ lat: 2 })
-  expect(regionSets([w], [...CATALOG], '2026-12-14')).toEqual({})
+  expect(regionSets([w], [...CATALOG], '2026-12-21', '2026-12-27')).toEqual({ main: { lat: 2 }, helps: { biceps: 2, bovenrug: 2, onderarm: 2 } })
+  expect(regionSets([w], [...CATALOG], '2026-12-14', '2026-12-20')).toEqual({ main: {}, helps: {} })
   expect([0, 1, 4, 5, 9, 10].map(level)).toEqual([0, 1, 1, 2, 2, 3])
 })
 it('eigen hulpspieren gaan mee in de back-up, en oude back-ups zonder dat veld blijven werken', () => {

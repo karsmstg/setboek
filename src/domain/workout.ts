@@ -11,10 +11,20 @@ export const newId = (): string => {
 
 export const MAX_KG = 1000
 export const MAX_REPS = 200
+/** Na een lichte opwarmset is een minuut genoeg. */
+export const WARMUP_REST = 60
 
 export const defaultRange = (s: Pick<Settings, 'beginner'>): Range => (s.beginner ? { min: 8, max: 12 } : { min: 5, max: 9 })
 export const effectiveRange = (own: Range | null, exercise: Exercise, settings: Pick<Settings, 'beginner'>): Range =>
   own ?? exercise.range ?? defaultRange(settings)
+
+/** Het bereik waar je nu mee traint: dat van je schema gaat voor de standaard. */
+export function currentRange({ programs, workouts, settings }: Pick<AppData, 'programs' | 'workouts' | 'settings'>, exercise: Exercise): Range {
+  const item = programs.find((p) => p.id === settings.activeProgramId)?.days.flatMap((d) => d.items).find((i) => i.exerciseId === exercise.id)
+  if (item) return effectiveRange(item.range, exercise, settings)
+  const last = workouts.findLast((w) => w.finishedAt !== null && w.entries.some((e) => e.exercise.exerciseId === exercise.id))
+  return last?.entries.find((e) => e.exercise.exerciseId === exercise.id)?.range ?? effectiveRange(null, exercise, settings)
+}
 
 export const workSets = (e: Pick<Entry, 'sets'>) => e.sets.filter((s) => !s.warmup)
 
@@ -110,9 +120,10 @@ export function completeSet(w: Workout, entryId: string, draft: Draft, restSec: 
   const entry = w.entries.find((e) => e.id === entryId)
   if (!entry || w.finishedAt !== null || entry.sets.some((s) => s.id === draft.id) || !canSave(draft, entry.exercise.kind)) return w
   const set: WorkoutSet = { ...draft, kg: entry.exercise.kind === 'lichaam' ? 0 : round2(draft.kg), doneAt: now }
+  const rest = draft.warmup ? Math.min(restSec, WARMUP_REST) : restSec
   return {
     ...patch(w, entryId, (e) => ({ ...e, sets: [...e.sets, set], draft: null, skipped: false })),
-    timer: restSec > 0 ? { endAt: now + restSec * 1000, seconds: restSec, entryId } : null,
+    timer: rest > 0 ? { endAt: now + rest * 1000, seconds: rest, entryId } : null,
   }
 }
 
@@ -123,6 +134,31 @@ export const removeSet = (w: Workout, entryId: string, setId: string) =>
   patch(w, entryId, (e) => ({ ...e, sets: e.sets.filter((s) => s.id !== setId) }))
 
 export const isDone = (e: Entry) => e.skipped || workSets(e).length >= e.targetSets
+
+/** Zoveel meer dan normaal dat het bijna zeker een tikfout is, zoals 625 in plaats van 62,5. */
+export function looksOdd(d: Pick<Draft, 'kg' | 'reps'>, kind: Kind, usualKg: number | null): boolean {
+  if (d.reps > 30 && kind !== 'lichaam') return true
+  if (kind === 'lichaam') return d.reps > 100
+  return usualKg !== null && usualKg > 0 ? d.kg > usualKg * 1.5 && d.kg - usualKg > 10 : d.kg > 400
+}
+
+/** Zet een set terug op zijn oude plek. */
+export const restoreSet = (w: Workout, entryId: string, set: WorkoutSet, at: number) =>
+  patch(w, entryId, (e) => (e.sets.some((s) => s.id === set.id) ? e : { ...e, sets: [...e.sets.slice(0, at), set, ...e.sets.slice(at)] }))
+
+/** Apparaat bezet: deze oefening gaat naar het eind en je gaat door met de volgende. */
+export function postpone(w: Workout, entryId: string): Workout {
+  const entry = w.entries.find((e) => e.id === entryId)
+  const next = nextOpen(w, entryId)
+  if (!entry || !next) return w
+  return { ...w, entries: [...w.entries.filter((e) => e !== entry), entry], currentEntryId: next.id }
+}
+
+const SET_SEC = 45
+const SWITCH_SEC = 90
+/** Ruwe schatting van de duur: elke set, de rust erna en het wisselen van apparaat. */
+export const estimateMinutes = (items: { sets: number; restSec: number }[]) =>
+  Math.round(items.reduce((sum, i) => sum + i.sets * SET_SEC + (i.sets - 1) * i.restSec + SWITCH_SEC, 0) / 300) * 5
 
 /** De eerstvolgende open oefening, eerst na de huidige en daarna van voren af aan. */
 export function nextOpen(w: Workout, afterId: string | null): Entry | null {

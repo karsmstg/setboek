@@ -46,6 +46,23 @@ export const CATALOG: readonly Exercise[] = [
   ex('kuit-een-been', 'Kuitheffen op één been', 'Kuiten', 'klein', 2.5, 'extra'),
   ex('kabel-crunch', 'Crunch aan de kabel', 'Buik', 'klein'),
   ex('knieheffen', 'Hangend knieheffen', 'Buik', 'klein', 2.5, 'lichaam'),
+  // Met losse gewichten of je eigen lichaam, voor thuis of als een apparaat bezet is.
+  ex('bankdrukken', 'Bankdrukken', 'Borst', 'groot'),
+  ex('bankdrukken-dumbbell', 'Bankdrukken met dumbbells', 'Borst', 'groot', 2),
+  ex('push-up', 'Push-up', 'Borst', 'groot', 2.5, 'lichaam'),
+  ex('pull-up', 'Pull-up', 'Rug', 'groot', 2.5, 'extra'),
+  ex('pull-up-hulp', 'Pull-up met hulp', 'Rug', 'groot', 2.5, 'hulp'),
+  ex('row-stang', 'Row met stang', 'Rug', 'groot'),
+  ex('shoulder-press-dumbbell', 'Shoulder press met dumbbells', 'Schouders', 'groot', 2),
+  ex('curl-dumbbell', 'Curl met dumbbells', 'Biceps', 'klein', 1),
+  ex('squat', 'Squat', 'Bovenbenen voor', 'groot'),
+  ex('goblet-squat', 'Goblet squat', 'Bovenbenen voor', 'groot', 2),
+  ex('lunge', 'Lunge met dumbbells', 'Bovenbenen voor', 'groot', 2),
+  ex('deadlift', 'Deadlift', 'Bovenbenen achter', 'groot'),
+  ex('roemeense-deadlift', 'Roemeense deadlift', 'Bovenbenen achter', 'groot'),
+  ex('liggende-leg-curl', 'Liggende leg curl', 'Bovenbenen achter', 'klein'),
+  ex('glute-bridge', 'Glute bridge', 'Billen', 'groot'),
+  ex('back-extension', 'Back extension', 'Billen', 'klein', 2.5, 'extra'),
 ]
 
 const items = (dayId: string, list: string) =>
@@ -82,7 +99,7 @@ export const PROGRAMS: readonly Program[] = [
 ]
 
 /** Hoog dit op als meegeleverde schema's of oefeningen wijzigen, en breid `upgradeCatalog` uit. */
-export const CATALOG_VERSION = 3
+export const CATALOG_VERSION = 4
 
 /** Zoals deze dagen en gewichtsstappen in versie 1 waren. */
 const OLD_DAYS: Record<string, string> = {
@@ -101,9 +118,11 @@ export function upgradeCatalog(data: AppData): AppData {
   if (data.settings.catalog >= CATALOG_VERSION) return data
   const next = data.settings.catalog < 2 ? correctDays(data) : data
   const have = new Set(next.exercises.map((e) => e.id))
+  // Maakte je zelf al een "Squat", dan komt er geen tweede bij.
+  const names = new Set(next.exercises.map((e) => e.name.trim().toLowerCase()))
   return {
     ...next,
-    exercises: [...next.exercises, ...structuredClone(CATALOG.filter((e) => !have.has(e.id)))],
+    exercises: [...next.exercises, ...structuredClone(CATALOG.filter((e) => !have.has(e.id) && !names.has(e.name.toLowerCase())))],
     settings: { ...next.settings, catalog: CATALOG_VERSION },
   }
 }

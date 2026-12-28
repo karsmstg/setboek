@@ -52,6 +52,17 @@ export function series(sessions: Session[], kind: Kind, metric: Metric): Point[]
   })
 }
 
+export interface Trend { now: number; diff: number; since: string }
+/** Hoe het zwaarste gewicht (of bij lichaamsgewicht de beste set) veranderde in ongeveer drie maanden. */
+export function trend(sessions: Session[], kind: Kind, today: string): Trend | null {
+  const points = series(sessions, kind, kind === 'lichaam' ? 'herhalingen' : 'gewicht')
+  const last = points.at(-1)
+  if (!last) return null
+  const from = addDays(today, -91)
+  const base = points.findLast((p) => p.date <= from) ?? points[0]!
+  return { now: last.value, diff: round2(last.value - base.value), since: base.date }
+}
+
 /** Gemiddelde over de 7 dagen tot en met deze datum. */
 export function average7(list: BodyWeight[], date: string): { kg: number; count: number } | null {
   const from = addDays(date, -6)

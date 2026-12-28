@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advise, findStall, lowerBy, PAIN_TEXT, warmupPlan } from '../src/domain/advice'
+import { advise, findStall, lighterNow, lowerBy, PAIN_TEXT, warmupPlan } from '../src/domain/advice'
 import { addDays } from '../src/domain/format'
 import type { Kind } from '../src/domain/types'
 import { sessionsFor, type Session } from '../src/domain/workout'
@@ -113,7 +113,7 @@ describe('lichaamsgewicht en extra gewicht', () => {
 describe('pijn', () => {
   const top = [set(80, 9), set(80, 9)]
   it('geeft alleen de vaste tekst en geen verhoging', () => {
-    expect(ask([session(D, top, { pain: true })])).toEqual({ type: 'pijn', title: PAIN_TEXT, reason: '', kg: null })
+    expect(ask([session(D, top, { pain: true })])).toEqual({ type: 'pijn', title: PAIN_TEXT, reason: 'Je gaf de vorige keer pijn aan.', kg: null })
     expect(PAIN_TEXT).toBe('Stop met deze oefening als het pijn doet. Blijft de pijn, ga dan naar een fysiotherapeut of huisarts.')
   })
   it('geldt meteen als je het nu aanvinkt', () => {
@@ -186,4 +186,17 @@ describe('opwarmen', () => {
     expect(warmupPlan(20, 2.5, 'hulp')).toEqual([])
     expect(warmupPlan(0, 2.5, 'gewicht')).toEqual([])
   })
+})
+
+describe('volgende set lichter', () => {
+  const range = { min: 5, max: 9 }
+  const last = (reps: number, rir: number | null) => [{ kg: 60, reps, rir }]
+  it('alleen onder het bereik en met 0 over', () => {
+    expect(lighterNow(last(3, 0), range, 2.5, 'gewicht')?.kg).toBeLessThan(60)
+    expect(lighterNow(last(3, 1), range, 2.5, 'gewicht')).toBeNull()
+    expect(lighterNow(last(3, null), range, 2.5, 'gewicht')).toBeNull()
+    expect(lighterNow(last(5, 0), range, 2.5, 'gewicht')).toBeNull()
+    expect(lighterNow([], range, 2.5, 'gewicht')).toBeNull()
+  })
+  it('bij hulpgewicht is lichter juist meer hulp', () => expect(lighterNow(last(3, 0), range, 2.5, 'hulp')!.kg).toBeGreaterThan(60))
 })

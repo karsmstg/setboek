@@ -55,8 +55,12 @@ const df = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('nl-NL', {
 const short = df({ weekday: 'short', day: 'numeric', month: 'short' })
 const dayMonth = df({ day: 'numeric', month: 'short' })
 const long = df({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-export const dateShort = (key: string) => short.format(asUtc(key))
-export const dateDay = (key: string) => dayMonth.format(asUtc(key))
+const month = df({ month: 'long', year: 'numeric' })
+/** Het jaar staat erbij zodra het niet dit jaar is. Anders lijkt december vorig jaar op deze week. */
+const year = (key: string) => (key.startsWith(String(new Date().getFullYear())) ? '' : ` ${key.slice(0, 4)}`)
+export const dateShort = (key: string) => short.format(asUtc(key)) + year(key)
+export const dateDay = (key: string) => dayMonth.format(asUtc(key)) + year(key)
+export const dateMonth = (key: string) => month.format(asUtc(key))
 export const dateLong = (key: string) => long.format(asUtc(key))
 export const isDateKey = (v: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(asUtc(v)) && new Date(asUtc(v)).toISOString().slice(0, 10) === v

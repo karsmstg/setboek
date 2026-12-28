@@ -31,7 +31,7 @@ export const TIPS: Record<string, Tips> = {
     mistake: 'Je onderrug komt hol van de leuning. Span je buik aan of neem minder gewicht.',
   },
   'lateral-raise': {
-    steps: ['Houd je ellebogen licht gebogen en je armen iets voor je lichaam.', 'Til je armen opzij tot schouderhoogte. Je ellebogen leiden, niet je handen.', 'Laat in 2 tot 3 seconden zakken.'],
+    steps: ['Houd je ellebogen licht gebogen en je armen iets voor je lichaam.', 'Til je armen opzij tot schouderhoogte. Je ellebogen leiden, niet je handen.', 'Laat in 2 tot 3 seconden zakken. Ga niet hoger dan zonder pijn kan.'],
     mistake: 'Je zwaait of trekt je schouders op. Dan werkt je nek harder dan je schouder.',
   },
   'triceps-pushdown': {
@@ -44,7 +44,7 @@ export const TIPS: Record<string, Tips> = {
   },
   dips: {
     steps: ['Begin met gestrekte armen en je schouders laag, weg van je oren.', 'Blijf redelijk rechtop en houd je ellebogen dicht bij je lichaam, zo werkt je triceps het meest.', 'Zak tot je bovenarmen ongeveer horizontaal zijn en duw omhoog.'],
-    mistake: 'Je zakt dieper dan je schouders aankunnen. Stop eerder als het daar trekt.',
+    mistake: 'Je zakt dieper dan je schouders aankunnen. Lukken 5 nette herhalingen niet, gebruik dan een apparaat met hulp.',
   },
   'preacher-curl': {
     steps: ['Zet de stoel zo dat je oksels op de bovenrand van het kussen rusten.', 'Houd je bovenarmen plat op het kussen en buig je armen.', 'Laat in 2 tot 3 seconden zakken tot je armen bijna gestrekt zijn.'],
@@ -59,15 +59,15 @@ export const TIPS: Record<string, Tips> = {
     mistake: 'Je zwaait vanuit je heupen. Ga zitten als dat steeds gebeurt.',
   },
   'leg-extension': {
-    steps: ['Zet de leuning zo dat je knie gelijk zit met het draaipunt van het apparaat.', 'Houd je heupen op de stoel met de handgrepen en strek je benen helemaal.', 'Laat in 2 tot 3 seconden zakken, zo ver als prettig is.'],
+    steps: ['Zet de leuning zo dat je knie gelijk zit met het draaipunt, en de rol net boven je enkels.', 'Houd je heupen op de stoel met de handgrepen en strek je benen helemaal.', 'Laat in 2 tot 3 seconden zakken, zo ver als prettig is.'],
     mistake: 'Je gooit het gewicht omhoog. Begin elke herhaling rustig.',
   },
   'hack-squat': {
-    steps: ['Zet je voeten op schouderbreedte en je rug en heupen tegen het kussen.', 'Zak rustig, met je knieën in de richting van je tenen.', 'Ga zo diep als je kunt met je hakken op de plaat en duw omhoog.'],
+    steps: ['Stel de veiligheidsstop in, zet je voeten op schouderbreedte en je rug en heupen tegen het kussen.', 'Zak rustig, met je knieën in de richting van je tenen.', 'Ga zo diep als je kunt met je hakken op de plaat en duw omhoog. Vergrendel de slee na je laatste herhaling.'],
     mistake: 'Je hakken komen los. Zet je voeten iets hoger op de plaat.',
   },
   'leg-press': {
-    steps: ['Zet je voeten op schouderbreedte, laag genoeg om je bovenbenen te voelen en hoog genoeg om je hakken plat te houden.', 'Laat de plaat rustig zakken, met je knieën in de richting van je tenen.', 'Duw uit zonder je knieën hard op slot te zetten.'],
+    steps: ['Stel de veiligheidsstop in. Zet je voeten op schouderbreedte, zo laag als kan met je hakken plat.', 'Laat de plaat rustig zakken, met je knieën in de richting van je tenen.', 'Duw uit zonder je knieën hard op slot te zetten. Vergrendel de plaat na je laatste herhaling.'],
     mistake: 'Je onderrug rolt van de zitting. Zak dan iets minder diep.',
   },
   'seated-leg-curl': {
@@ -75,11 +75,11 @@ export const TIPS: Record<string, Tips> = {
     mistake: 'Je bovenbenen komen omhoog. Zet het kussen strakker vast.',
   },
   'stiff-leg-deadlift': {
-    steps: ['Sta met licht gebogen knieën en houd het gewicht dicht tegen je benen.', 'Duw je heupen naar achteren met een rechte rug, tot je rek voelt achter in je bovenbenen.', 'Duw je heupen naar voren tot je rechtop staat.'],
+    steps: ['Begin licht. Sta met licht gebogen knieën, span je buik aan en houd het gewicht dicht tegen je benen.', 'Duw je heupen naar achteren met een rechte rug, tot je rek voelt achter in je bovenbenen.', 'Duw je heupen naar voren tot je rechtop staat.'],
     mistake: 'Je rug wordt bol om dieper te komen. Stop zodra je heupen niet verder naar achteren gaan.',
   },
   'hip-thrust': {
-    steps: ['Leg de onderkant van je schouderbladen op de bank en zet je voeten zo dat je schenen bovenaan recht staan.', 'Houd je kin iets in en duw je heupen omhoog tot je lichaam een rechte lijn is.', 'Knijp je billen even aan en zak rustig.'],
+    steps: ['Leg de onderkant van je schouderbladen op de bank en de stang met een kussen op je heupen. Bovenaan staan je schenen recht.', 'Houd je kin iets in en duw je heupen omhoog tot je lichaam een rechte lijn is.', 'Knijp je billen even aan en zak rustig.'],
     mistake: 'Je trekt je onderrug hol bovenaan. Stop als je heupen gestrekt zijn.',
   },
   adductor: {
@@ -87,11 +87,11 @@ export const TIPS: Record<string, Tips> = {
     mistake: 'Je laat het gewicht terugklappen. Houd ook de weg terug onder controle.',
   },
   kuitheffen: {
-    steps: ['Zet de bal van je voet op de rand en houd je been gestrekt.', 'Laat je hiel zakken tot je rek voelt en wacht daar een tel.', 'Kom zo hoog mogelijk op je tenen.'],
+    steps: ['Gebruik een kuitapparaat, of sta met een dumbbell op een rand. Zet de bal van je voet erop en houd je been gestrekt.', 'Laat je hiel zakken tot je rek voelt en wacht daar een tel.', 'Kom zo hoog mogelijk op je tenen.'],
     mistake: 'Je veert snel op en neer. Dan doet je pees het werk in plaats van je kuit.',
   },
   crunch: {
-    steps: ['Houd je heupen stil en je kin iets van je borst.', 'Rol je bovenlichaam op, alsof je je ribben naar je heupen brengt, en adem uit.', 'Rol rustig terug tot je rek voelt in je buik.'],
+    steps: ['Gebruik een buikapparaat, of lig op je rug met een schijf op je borst. Houd je heupen stil en je kin iets van je borst.', 'Rol je bovenlichaam op, alsof je je ribben naar je heupen brengt, en adem uit.', 'Rol rustig terug en houd spanning op je buik.'],
     mistake: 'Je trekt met je armen of buigt vanuit je heupen. Je buik maakt de beweging.',
   },
   'kabel-fly': {
@@ -119,11 +119,11 @@ export const TIPS: Record<string, Tips> = {
     mistake: 'Je leunt achterover om het gewicht omhoog te krijgen.',
   },
   'split-squat': {
-    steps: ['Leg je achterste voet op een bank en zet je voorste voet ver genoeg naar voren.', 'Zak recht naar beneden, met je knie in de richting van je tenen.', 'Duw omhoog vanuit je voorste voet. Doe daarna je andere been.'],
+    steps: ['Oefen eerst zonder gewicht en met steun. Leg je achterste voet op een bank en zet je voorste voet ver naar voren.', 'Zak recht naar beneden, met je knie in de richting van je tenen.', 'Duw omhoog vanuit je voorste voet. Doe daarna je andere been.'],
     mistake: 'Je zet af met je achterste been. Dat been is alleen voor je evenwicht.',
   },
   abductor: {
-    steps: ['Ga met je rug tegen de leuning zitten, met de kussens aan de buitenkant van je knieën.', 'Duw je knieën rustig naar buiten en wacht daar een tel.', 'Ga in 2 tot 3 seconden terug.'],
+    steps: ['Ga met je rug tegen de leuning zitten, met de kussens aan de buitenkant van je knieën.', 'Duw je knieën rustig naar buiten en wacht daar een tel. Je voelt het aan de zijkant van je bil.', 'Ga in 2 tot 3 seconden terug.'],
     mistake: 'Je laat het gewicht terugklappen. Houd ook de weg terug onder controle.',
   },
   kickback: {
@@ -132,7 +132,7 @@ export const TIPS: Record<string, Tips> = {
   },
   'kuit-leg-press': {
     steps: ['Zet de bal van je voeten onderaan op de plaat en houd je benen gestrekt, maar niet hard op slot.', 'Laat je tenen naar je toe komen tot je rek voelt en wacht een tel.', 'Duw je voeten zo ver mogelijk weg.'],
-    mistake: 'Je haalt de veiligheid eraf terwijl je voeten bijna van de plaat glijden. Laat de steunen erin.',
+    mistake: 'Je voeten staan te laag en glijden weg. Houd de bal van je voet stevig op de plaat en de veiligheidsstop altijd erin.',
   },
   'kuit-een-been': {
     steps: ['Ga met de bal van één voet op een rand staan en houd je ergens aan vast.', 'Laat je hiel zakken met gestrekt been tot je rek voelt.', 'Kom zo hoog mogelijk op je tenen. Doe daarna je andere been.'],
@@ -143,7 +143,74 @@ export const TIPS: Record<string, Tips> = {
     mistake: 'Je gaat op je hielen zitten. Je heupen blijven op dezelfde plek.',
   },
   knieheffen: {
-    steps: ['Hang stil aan een stang of steun op je onderarmen.', 'Trek je knieën omhoog en kantel je bekken aan het eind naar je toe.', 'Laat je benen rustig zakken.'],
+    steps: ['Hang stil aan een stang of steun op je onderarmen.', 'Trek je knieën omhoog en kantel je bekken aan het eind naar je toe. Zonder die kanteling werken vooral je heupbuigers.', 'Laat je benen rustig zakken.'],
     mistake: 'Je zwaait. Wacht tot je stil hangt voor de volgende herhaling.',
   },
+  bankdrukken: {
+    steps: ['Lig met je ogen onder de stang, je voeten plat en je schouderbladen naar achteren. Zet de veiligheidspinnen op borsthoogte of vraag iemand om te helpen.', 'Laat de stang rustig zakken tot het midden van je borst, met je ellebogen iets lager dan je schouders.', 'Duw omhoog tot je armen gestrekt zijn.'],
+    mistake: 'Je laat de stang op je borst stuiteren. Raak je borst alleen licht aan.',
+  },
+  'bankdrukken-dumbbell': {
+    steps: ['Ga zitten met de dumbbells op je bovenbenen en rol samen naar achteren.', 'Laat ze naast je borst zakken tot je rek voelt, met je onderarmen recht omhoog.', 'Duw omhoog zonder de dumbbells tegen elkaar te slaan.'],
+    mistake: 'Je polsen klappen naar achteren. Houd ze recht boven je ellebogen.',
+  },
+  'push-up': {
+    steps: ['Zet je handen iets breder dan je schouders en span je buik en billen aan.', 'Zak als één plank tot je borst vlak boven de vloer is.', 'Duw de vloer weg. Te zwaar? Zet je handen op een bank.'],
+    mistake: 'Je heupen zakken door. Maak je lichaam eerst recht en stijf.',
+  },
+  'pull-up': {
+    steps: ['Pak de stang iets breder dan je schouders en hang met gestrekte armen.', 'Trek je ellebogen omlaag naar je zij, tot je kin boven de stang is.', 'Laat jezelf rustig zakken tot je armen gestrekt zijn.'],
+    mistake: 'Je zwaait met je benen. Lukken 5 nette herhalingen niet, kies dan Pull-up met hulp.',
+  },
+  'pull-up-hulp': {
+    steps: ['Stel de hulp in. Meer kilo’s hulp maakt het lichter.', 'Trek je ellebogen omlaag naar je zij, tot je kin boven de stang is.', 'Laat jezelf rustig zakken tot je armen gestrekt zijn.'],
+    mistake: 'Je stopt halverwege omlaag. Neem liever iets meer hulp en maak de hele beweging.',
+  },
+  'row-stang': {
+    steps: ['Buig vanuit je heupen voorover met een rechte rug en je buik aangespannen.', 'Trek de stang naar je onderste ribben, met je ellebogen langs je lichaam.', 'Laat rustig zakken tot je armen gestrekt zijn.'],
+    mistake: 'Je komt bij elke herhaling verder overeind. Neem minder gewicht en houd je rug stil.',
+  },
+  'shoulder-press-dumbbell': {
+    steps: ['Ga zitten met steun in je rug en breng de dumbbells naar schouderhoogte.', 'Houd je ellebogen iets voor je lichaam en je onderarmen recht omhoog.', 'Duw omhoog en laat rustig zakken, zo diep als zonder pijn kan.'],
+    mistake: 'Je onderrug komt hol van de leuning. Span je buik aan of neem minder gewicht.',
+  },
+  'curl-dumbbell': {
+    steps: ['Sta rechtop met je ellebogen naast je lichaam.', 'Buig je armen en draai je handpalmen naar boven.', 'Laat in 2 tot 3 seconden zakken tot je armen gestrekt zijn.'],
+    mistake: 'Je zwaait vanuit je heupen. Doe het zittend als dat steeds gebeurt.',
+  },
+  squat: {
+    steps: ['Zet de veiligheidspinnen net onder je diepste punt en de stang op je bovenrug.', 'Span je buik aan en zak, met je knieën in de richting van je tenen en je hakken op de vloer.', 'Ga zo diep als je met een rechte rug kunt en duw de vloer weg.'],
+    mistake: 'Je heupen komen eerder omhoog dan je borst. Neem minder gewicht en kom in één geheel omhoog.',
+  },
+  'goblet-squat': {
+    steps: ['Houd één dumbbell met twee handen tegen je borst.', 'Zak tussen je knieën, met je borst rechtop en je hakken op de vloer.', 'Duw de vloer weg tot je rechtop staat.'],
+    mistake: 'De dumbbell komt los van je borst en je buigt voorover. Houd hem dicht tegen je aan.',
+  },
+  lunge: {
+    steps: ['Sta rechtop met een dumbbell in elke hand en stap ruim naar voren.', 'Zak recht naar beneden tot je achterste knie bijna de vloer raakt.', 'Duw omhoog vanuit je voorste voet. Tel de herhalingen per been.'],
+    mistake: 'Je stap is te kort, waardoor je voorste hak loskomt.',
+  },
+  deadlift: {
+    steps: ['Begin licht. Sta met de stang boven het midden van je voeten en pak hem net buiten je benen.', 'Maak je rug recht, span je buik aan en trek de speling uit de stang.', 'Duw de vloer weg en houd de stang tegen je benen, tot je rechtop staat. Zet hem rustig terug.'],
+    mistake: 'Je rug wordt bol bij het optillen. Stop je set zodra je hem niet meer recht houdt.',
+  },
+  'roemeense-deadlift': {
+    steps: ['Begin licht. Sta rechtop met het gewicht tegen je bovenbenen, je knieën licht gebogen en je buik aangespannen.', 'Duw je heupen naar achteren en laat het gewicht langs je benen zakken tot je rek voelt.', 'Duw je heupen naar voren tot je rechtop staat.'],
+    mistake: 'Je buigt je knieën steeds verder. Dan wordt het een squat en verdwijnt de rek achter in je benen.',
+  },
+  'liggende-leg-curl': {
+    steps: ['Lig met je knieën net over de rand, gelijk met het draaipunt, en de rol net boven je hielen.', 'Druk je heupen in de bank en trek je hielen naar je billen.', 'Laat rustig terugkomen tot je benen bijna gestrekt zijn.'],
+    mistake: 'Je heupen komen van de bank. Neem dan minder gewicht.',
+  },
+  'glute-bridge': {
+    steps: ['Lig op je rug met je knieën gebogen en het gewicht met een kussen op je heupen.', 'Duw door je hakken en til je heupen op tot je lichaam een rechte lijn is.', 'Knijp je billen even aan en zak rustig.'],
+    mistake: 'Je duwt je onderrug hol. Kantel je bekken iets naar je toe.',
+  },
+  'back-extension': {
+    steps: ['Zet het kussen net onder je heupen, zodat je vrij voorover kunt buigen.', 'Zak met een rechte rug tot je rek voelt achter in je bovenbenen.', 'Duw je heupen in het kussen en kom omhoog tot je lichaam een rechte lijn is.'],
+    mistake: 'Je gaat bovenaan achterover hangen. Stop zodra je recht bent.',
+  },
 }
+
+/** Bij deze oefeningen noteer je het gewicht van één dumbbell. */
+export const PER_DUMBBELL = ['hammer-curl', 'incline-curl', 'bankdrukken-dumbbell', 'shoulder-press-dumbbell', 'curl-dumbbell', 'lunge']

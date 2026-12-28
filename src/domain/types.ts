@@ -118,7 +118,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   trackBodyWeight: false,
   lastBackupAt: null,
-  catalog: 3,
+  catalog: 4,
 }
 
 export interface AppData {

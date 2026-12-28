@@ -83,7 +83,7 @@ export function advise({ sessions, range, step, kind, today, painNow = false }: 
   today: string
   painNow?: boolean
 }): Advice {
-  if (painNow || sessions.at(-1)?.pain) return { type: 'pijn', title: PAIN_TEXT, reason: '', kg: null }
+  if (painNow || sessions.at(-1)?.pain) return { type: 'pijn', title: PAIN_TEXT, reason: painNow ? '' : 'Je gaf de vorige keer pijn aan.', kg: null }
 
   const last = sessions.filter((s) => s.sets.length > 0).at(-1)
   const first = last?.sets[0]
@@ -92,7 +92,7 @@ export function advise({ sessions, range, step, kind, today, painNow = false }: 
       type: 'te-weinig', kg: null, title: 'Nog geen advies',
       reason: kind === 'lichaam'
         ? `Doe eerst een training. Je bereik is ${rangeText(range)} herhalingen.`
-        : `Kies zelf een gewicht waarmee je ${rangeText(range)} herhalingen haalt.`,
+        : `Begin licht. Zoek een gewicht waarmee je netjes ${rangeText(range)} herhalingen haalt.`,
     }
   }
 
@@ -127,7 +127,9 @@ export function advise({ sessions, range, step, kind, today, painNow = false }: 
     if (kind === 'lichaam') return same(`${why} Kies een zwaardere oefening, of doe er een herhaling bij.`, 'Klaar voor een zwaardere oefening')
     if (kind === 'hulp' && kg === 0) return same(`${why} Je hebt geen hulp meer nodig. Kies een oefening met extra gewicht.`, 'Klaar voor een zwaardere oefening')
     const more = kind === 'hulp' ? Math.max(0, round2(kg - step)) : round2(kg + step)
-    return { type: 'meer', kg: more, title: `Probeer ${load(more, kind)}`, reason: `${why} Begin weer bij ${range.min}.` }
+    // Van 5 naar 6 kg is 20%: dan is meer herhalingen op het oude gewicht een goed alternatief.
+    const big = kind === 'gewicht' && step / kg > 0.1 ? ` Dat is ${num((step / kg) * 100, 0)}% zwaarder. Lukt het niet netjes, blijf dan op ${now} en doe meer herhalingen.` : ''
+    return { type: 'meer', kg: more, title: `Probeer ${load(more, kind)}`, reason: `${why} Begin weer bij ${range.min}.${big}` }
   }
 
   const stall = findStall(sessions, kind)
@@ -135,8 +137,8 @@ export function advise({ sessions, range, step, kind, today, painNow = false }: 
     const week = Math.floor(Math.max(0, daysBetween(stall.since, today)) / 7) + 1
     const inWeek = week <= 4 ? `Je zit nu in week ${week}.` : 'Die weken zijn voorbij.'
     const texts = {
-      1: ['houd 1 herhaling over', `Drie trainingen geen vooruitgang. Doe dit 3 tot 4 weken. ${inWeek}`],
-      2: ['houd 2 herhalingen over', `Met 1 herhaling over kwam er geen vooruitgang. Doe dit 3 tot 4 weken. ${inWeek}`],
+      1: ['houd 1 herhaling over', `Je ging drie trainingen niet vooruit. Stop 3 tot 4 weken lang één herhaling eerder, dan herstel je beter. ${inWeek}`],
+      2: ['houd 2 herhalingen over', `Met 1 herhaling over kwam er geen vooruitgang. Stop 3 tot 4 weken lang twee herhalingen eerder. ${inWeek}`],
       3: ['doe 1 set minder per week', 'Ook met 2 herhalingen over kwam er geen vooruitgang. Minder sets geeft meer herstel.'],
     } as const
     const [what, reason] = texts[stall.stage as 1 | 2 | 3]
@@ -144,6 +146,16 @@ export function advise({ sessions, range, step, kind, today, painNow = false }: 
   }
 
   return same(`Eén herhaling meer als het lukt. Je zit nog niet in alle sets op ${range.max}.`)
+}
+
+/** Haalde je vandaag het bereik niet en kon je niet meer, dan is voor de volgende set lichter slimmer. */
+export function lighterNow(today: { kg: number; reps: number; rir: number | null }[], range: Range, step: number, kind: Kind): Advice | null {
+  const last = today.at(-1)
+  if (!last || last.reps >= range.min || last.rir !== 0 || kind === 'lichaam') return null
+  const change = lowerBy(last.kg, step)
+  const kg = round2(kind === 'hulp' ? last.kg + change : last.kg - change)
+  if (kg < 0 || (kind === 'gewicht' && kg === 0)) return null
+  return { type: 'minder', kg, title: `Volgende set: ${load(kg, kind)}`, reason: `Je haalde er ${last.reps} en kon niet meer.` }
 }
 
 export interface WarmupStep { kg: number; reps: Range; percent: string }
