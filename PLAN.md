@@ -41,7 +41,7 @@ Elke regel is een controle die kan mislukken.
 
 1. **Trainen**: volgende training, andere dagen, losse training.
 2. **Tijdens de training**: oefening, vorige keer, huidige set, advies en timer.
-3. **Voortgang**: spierkaart per week, en per oefening het lichaam, grafiek en records.
+3. **Voortgang**: spierkaart gemiddeld over 4 weken of per week, en per oefening het lichaam, grafiek en records.
 4. **Geschiedenis**: zoeken, bekijken en verbeteren.
 5. **Schema's**: schema's en oefeningen beheren.
 6. **Meer**: back-up, herstel, lichaamsgewicht en instellingen.
@@ -66,7 +66,10 @@ Elke regel is een controle die kan mislukken.
 - Geschat maximum: formule van Epley, alleen bij oefeningen met gewicht. Bij extra gewicht
   en hulpgewicht telt je lichaamsgewicht mee, dus daar zou de schatting niet kloppen.
 - Sets met een minder goede uitvoering tellen niet als record.
-- Weektotalen tellen alleen de hoofdspier van een oefening.
+- Sets per spier tellen de hoofdspier. Spieren die meehelpen staan er apart naast.
+- Na een opwarmset is de rust hooguit 1 minuut.
+- Haal je het bereik niet met 0 over, dan stelt de app voor de volgende set al minder gewicht voor.
+- Verwijderen kan 8 seconden lang ongedaan worden gemaakt.
 
 ## Vormgeving
 
